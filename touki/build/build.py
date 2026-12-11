@@ -385,9 +385,9 @@ def main(argv: list[str] | None = None) -> int:
                 if not prices:
                     raise ValueError("réponse vide")
                 write("prices.json", prices)
-                done("prices", "https://data.worldbank.org/indicator/PA.NUS.PPPC.RF", len(prices))
+                done("prices", "https://data.worldbank.org/indicator/PA.NUS.PPP", len(prices))
             except Exception as e:  # noqa: BLE001
-                failed("prices", "https://data.worldbank.org/indicator/PA.NUS.PPPC.RF", e)
+                failed("prices", "https://data.worldbank.org/indicator/PA.NUS.PPP", e)
 
         if "climate" in todo:
             url = "https://open-meteo.com/en/docs/historical-weather-api"

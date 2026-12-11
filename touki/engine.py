@@ -56,7 +56,10 @@ SOURCES = {
         "Département d'État des États-Unis : conseils aux voyageurs",
         "https://travel.state.gov/en/international-travel/travel-advisories.html",
     ),
-    "prices": ("Banque mondiale : niveau des prix (PA.NUS.PPPC.RF)", "https://data.worldbank.org/indicator/PA.NUS.PPPC.RF"),
+    "prices": (
+        "Banque mondiale : facteur de conversion PPA (PA.NUS.PPP) et taux de change officiel (PA.NUS.FCRF)",
+        "https://data.worldbank.org/indicator/PA.NUS.PPP",
+    ),
     "budget": ("Le Mag Voyage : budget à Madagascar", BUDGET_SOURCE),
     "climate": ("Open-Meteo : archives météo 2022 à 2024", "https://open-meteo.com/en/docs/historical-weather-api"),
 }

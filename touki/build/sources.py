@@ -85,12 +85,10 @@ def latest(rows: list[dict]) -> dict[str, tuple[float, int]]:
 def price_levels(c: httpx.Client) -> dict[str, tuple[float, int]]:
     """Niveau des prix (PPA / taux de change) par pays.
 
-    L'indicateur publié PA.NUS.PPPC.RF est pris en premier ; s'il est vide, le ratio est recalculé
-    à partir de ses deux composantes : facteur de conversion PPA (PA.NUS.PPP) et taux de change officiel (PA.NUS.FCRF).
+    L'indicateur publié PA.NUS.PPPC.RF a été archivé par la Banque mondiale : le ratio est recalculé
+    à partir de ses deux composantes, le facteur de conversion PPA (PA.NUS.PPP) et le taux de change
+    officiel (PA.NUS.FCRF), pour la même année.
     """
-    direct = latest(world_bank(c, "PA.NUS.PPPC.RF"))
-    if len(direct) > 50:
-        return direct
     ppp = {(r["countryiso3code"], r["date"]): r["value"] for r in world_bank(c, "PA.NUS.PPP") if r.get("value") is not None}
     fx = {(r["countryiso3code"], r["date"]): r["value"] for r in world_bank(c, "PA.NUS.FCRF") if r.get("value")}
     ratio = [{"countryiso3code": k[0], "date": k[1], "value": ppp[k] / fx[k]} for k in ppp.keys() & fx.keys() if k[0]]
