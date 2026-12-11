@@ -1,0 +1,98 @@
+import type { Search } from "./search";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function call<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, init);
+  if (!r.ok) {
+    let msg = `Erreur ${r.status}`;
+    try {
+      const body = await r.json();
+      if (typeof body.detail === "string") msg = body.detail;
+      else if (Array.isArray(body.detail) && body.detail[0]?.msg) msg = String(body.detail[0].msg).replace(/^Value error, /, "");
+    } catch {
+      /* réponse sans JSON */
+    }
+    throw new ApiError(r.status, msg);
+  }
+  return (await r.json()) as T;
+}
+
+const post = <T>(url: string, body: unknown) =>
+  call<T>(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export type Origin = { code: string; city: string; country: string; country_code: string };
+export type Options = {
+  passports: { code: string; name: string }[];
+  origins: Origin[];
+  currencies: string[];
+  interests: { code: string; label: string }[];
+  months: string[];
+};
+
+export type SourceKey = "visa" | "safety" | "prices" | "budget" | "climate";
+export type Sources = Record<SourceKey, { title: string; url: string; built_on: string | null }>;
+
+export type VisaCriterion = { score: number; kind: "visa_free" | "eta" | "on_arrival" | "e_visa" | "required"; label: string };
+export type SafetyCriterion = { score: number; level: number | null; label: string; date?: string | null };
+export type WeatherCriterion = { score: number; label: string; tmax?: number; wet_days?: number; precip?: number };
+export type BudgetCriterion = {
+  score: number;
+  label: string;
+  daily_eur: number | null;
+  onsite_eur?: number;
+  share?: number;
+  daily?: number;
+  onsite?: number;
+};
+
+export type Result = {
+  code: string;
+  name: string;
+  city: string;
+  airport: string;
+  km: number;
+  bearing: number;
+  score: number;
+  why: string;
+  criteria: { visa: VisaCriterion; budget: BudgetCriterion; weather: WeatherCriterion; safety: SafetyCriterion };
+};
+
+type Common = {
+  origin: { code: string; city: string; name: string; lat: number; lon: number; country: string };
+  month: string;
+  explanations: "gemini" | "mixte" | "modele";
+  rates: { date: string; live: boolean };
+  sources: Sources;
+};
+export type Recommendation = Common & { results: Result[] };
+export type Climate = { tmax: (number | null)[]; precip: number[]; wet_days: number[] };
+export type Destination = Common & Result & { climate: Climate | null };
+
+export type FlightOffer = { price: number; airlines: string[]; stops: string[]; duration_min: number | null; departure: string | null };
+export type Flights = { origin: string; destination: string; outbound: string; inbound: string | null; currency: string; offers: FlightOffer[] };
+
+export type Health = {
+  ok: boolean;
+  countries: number;
+  data: Record<string, { ok: boolean; built_on: string | null; count: number | null }>;
+  explanations: boolean;
+  flights: boolean;
+  version: string | null;
+};
+
+export const api = {
+  options: () => call<Options>("/api/options"),
+  health: () => call<Health>("/api/health"),
+  sources: () => call<{ sources: Sources }>("/api/sources"),
+  recommend: (s: Search) => post<Recommendation>("/api/recommend", s),
+  destination: (code: string, s: Search) => post<Destination>(`/api/destination/${encodeURIComponent(code)}`, s),
+  flights: (p: { origin: string; destination: string; outbound: string; inbound: string; currency: string }) =>
+    call<Flights>(`/api/flights?${new URLSearchParams(p)}`),
+};

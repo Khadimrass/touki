@@ -1,0 +1,37 @@
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router-dom";
+import { Footer, Loading } from "./components/Layout";
+import { Home } from "./pages/Home";
+import { NotFound } from "./pages/NotFound";
+import { Results } from "./pages/Results";
+
+const Destination = lazy(() => import("./pages/Destination"));
+const Compare = lazy(() => import("./pages/Compare"));
+const Sources = lazy(() => import("./pages/Sources"));
+
+export default function App() {
+  return (
+    <div className="flex min-h-dvh flex-col bg-sky text-ink">
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">
+        Aller au contenu
+      </a>
+      <Suspense
+        fallback={
+          <div className="p-12">
+            <Loading text="Chargement…" />
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/resultats" element={<Results />} />
+          <Route path="/destination/:code" element={<Destination />} />
+          <Route path="/comparer" element={<Compare />} />
+          <Route path="/sources" element={<Sources />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+      <Footer />
+    </div>
+  );
+}

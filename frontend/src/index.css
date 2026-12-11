@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@import "@fontsource/syne/700.css";
+@import "@fontsource/syne/800.css";
+@import "@fontsource/figtree/400.css";
+@import "@fontsource/figtree/500.css";
+@import "@fontsource/figtree/600.css";
+@import "@fontsource/figtree/700.css";
+@import "@fontsource/dm-mono/500.css";
+
+/* Couleurs du canevas TOUKI : ciel pâle, cartes crème, encre marine, safran pour le mois, jade pour la sécurité */
+@theme {
+  --font-sans: "Figtree", system-ui, sans-serif;
+  --font-display: "Syne", "Figtree", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  --color-ink: #14213d;
+  --color-ink-2: #2b3a67;
+  --color-soft: #33405e;
+  --color-sky: #bcceeb;
+  --color-card: #fefff8;
+  --color-line: #c2c8d4;
+  --color-rule: #d5ddeb;
+  --color-saffron: #f4a300;
+  --color-jade: #0f8b6c;
+  --color-slate: #9aa6bf;
+  --color-night-line: #3b4c77;
+  --color-night-text: #c9d3e8;
+  --color-night-soft: #9fb0d4;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-sky);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a {
+    color: var(--color-ink);
+  }
+  a:hover {
+    color: var(--color-ink-2);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-saffron);
+    outline-offset: 2px;
+  }
+  select,
+  input,
+  button {
+    font: inherit;
+  }
+}
+
+/* Les listes déroulantes de la phrase de recherche */
+.pick {
+  font-weight: 700;
+  color: var(--color-ink);
+  background: var(--color-card);
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  padding: 4px 12px;
+  min-height: 52px;
+  max-width: 100%;
+  field-sizing: content;
+}
+.pick.month {
+  background: var(--color-saffron);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.45s ease-out both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
