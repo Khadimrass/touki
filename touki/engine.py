@@ -1,0 +1,204 @@
+"""Classement des destinations selon quatre critères : visa, budget, météo du mois, sécurité.
+
+Chaque critère donne un score de 0 à 1, accompagné d'un texte lisible et de sa source.
+Les règles sont volontairement simples et écrites ici, pour pouvoir les expliquer :
+
+- visa : sans visa 1 ; autorisation électronique (ETA) 0,9 ; visa à l'arrivée 0,85 ; e-visa 0,75 ;
+  visa à demander à l'ambassade 0,2 (exclu par défaut) ; entrée refusée : exclu.
+- sécurité : niveau 1 → 1 ; 2 → 0,7 ; 3 → 0,3 ; 4 → exclu ; inconnu → 0,5.
+- météo : maximale moyenne du mois dans la plage visée (20 à 29 °C par défaut), puis pénalité
+  selon le nombre de jours de pluie.
+- budget : coût de la vie sur place estimé à partir du niveau des prix de la Banque mondiale,
+  ramené au repère sourcé de Madagascar (23 € par jour en petit budget, 41 € en confort),
+  comparé au budget du voyage ; la distance du vol compte pour 30 %.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from . import store
+
+WEIGHTS = {"visa": 0.30, "budget": 0.25, "weather": 0.25, "safety": 0.20}
+
+VISA_SCORE = {"visa_free": 1.0, "eta": 0.9, "on_arrival": 0.85, "e_visa": 0.75, "required": 0.2}
+VISA_LABEL = {
+    "visa_free": "Sans visa",
+    "eta": "Autorisation en ligne (ETA)",
+    "on_arrival": "Visa à l'arrivée",
+    "e_visa": "E-visa en ligne",
+    "required": "Visa à demander à l'ambassade",
+}
+SAFETY_SCORE = {1: 1.0, 2: 0.7, 3: 0.3}
+SAFETY_LABEL = {
+    1: "Précautions normales",
+    2: "Prudence renforcée",
+    3: "Voyage à reconsidérer",
+    4: "Voyage déconseillé",
+}
+
+# Repère de budget sourcé (Le Mag Voyage, Madagascar) : euros par jour et par personne.
+BUDGET_ANCHOR = {"country": "MG", "petit_budget": 23.0, "confort": 41.0}
+BUDGET_SOURCE = "https://www.lemagvoyage.fr/madagascar/mois-moins-cher-partir-madagascar/"
+
+TEMP_BANDS = {"default": (20.0, 29.0), "chaleur": (26.0, 33.0), "fraicheur": (14.0, 22.0)}
+INTERESTS = {
+    "mer": "La mer",
+    "chaleur": "La chaleur",
+    "fraicheur": "La fraîcheur",
+    "proche": "Pas trop loin",
+}
+MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+
+SOURCES = {
+    "visa": ("Passport Index dataset", "https://github.com/ilyankou/passport-index-dataset"),
+    "safety": (
+        "Département d'État des États-Unis : conseils aux voyageurs",
+        "https://travel.state.gov/en/international-travel/travel-advisories.html",
+    ),
+    "prices": ("Banque mondiale : niveau des prix (PA.NUS.PPPC.RF)", "https://data.worldbank.org/indicator/PA.NUS.PPPC.RF"),
+    "budget": ("Le Mag Voyage : budget à Madagascar", BUDGET_SOURCE),
+    "climate": ("Open-Meteo : archives météo 2020 à 2024", "https://open-meteo.com/en/docs/historical-weather-api"),
+}
+
+
+@dataclass
+class Query:
+    passport: str
+    home_country: str  # pays de résidence : exclu des résultats
+    home_airport: dict  # {code, city, lat, lon}
+    month: int  # 1 à 12
+    days: int
+    budget_eur: float  # budget total du voyage, converti en euros
+    style: str = "petit_budget"
+    interests: set[str] = field(default_factory=set)
+    include_embassy_visa: bool = False
+
+
+def clamp(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
+    return max(lo, min(hi, x))
+
+
+def visa_criterion(passport: str, dest: str) -> dict | None:
+    req = store.visas().get(passport, {}).get(dest)
+    if not req or req["kind"] not in VISA_SCORE:
+        return None
+    label = VISA_LABEL[req["kind"]]
+    if req["kind"] == "visa_free" and req.get("days"):
+        label = f"Sans visa, {req['days']} jours"
+    return {"score": VISA_SCORE[req["kind"]], "kind": req["kind"], "label": label, "source": "visa"}
+
+
+def safety_criterion(dest: str) -> dict:
+    s = store.safety().get(dest)
+    if not s:
+        return {"score": 0.5, "level": None, "label": "Pas d'avis publié", "source": "safety"}
+    lvl = s["level"]
+    return {
+        "score": SAFETY_SCORE.get(lvl, 0.0),
+        "level": lvl,
+        "label": f"Niveau {lvl} sur 4 · {SAFETY_LABEL.get(lvl, '')}",
+        "date": s.get("date"),
+        "source": "safety",
+    }
+
+
+def temperature_score(tmax: float, band: tuple[float, float]) -> float:
+    lo, hi = band
+    if tmax < lo:
+        return clamp(1 - (lo - tmax) * 0.08)
+    if tmax > hi:
+        return clamp(1 - (tmax - hi) * 0.1)
+    return 1.0
+
+
+def weather_criterion(dest: str, month: int, interests: set[str]) -> dict:
+    c = store.climate().get(dest)
+    i = month - 1
+    if not c or c["tmax"][i] is None:
+        return {"score": 0.5, "label": "Pas de relevés", "source": "climate"}
+    band = TEMP_BANDS["chaleur" if "chaleur" in interests else "fraicheur" if "fraicheur" in interests else "default"]
+    tmax, wet, rain = c["tmax"][i], c["wet_days"][i], c["precip"][i]
+    score = temperature_score(tmax, band) * (1 - 0.7 * clamp(wet / 20))
+    rain_text = "peu de pluie" if wet < 4 else f"{wet:.0f} jours de pluie" if wet < 12 else "saison des pluies"
+    return {
+        "score": round(score, 3),
+        "tmax": tmax,
+        "wet_days": wet,
+        "precip": rain,
+        "label": f"{tmax:.0f} °C, {rain_text}",
+        "source": "climate",
+    }
+
+
+def daily_cost_eur(dest: str, style: str) -> float | None:
+    p, anchor = store.prices().get(dest), store.prices().get(BUDGET_ANCHOR["country"])
+    if not p or not anchor or anchor["pli"] <= 0:
+        return None
+    return BUDGET_ANCHOR[style] * p["pli"] / anchor["pli"]
+
+
+def budget_criterion(dest: str, q: Query, km: float) -> dict:
+    daily = daily_cost_eur(dest, q.style)
+    distance_score = clamp(1 - (km - 1500) / 8500)
+    if daily is None:
+        return {
+            "score": round(0.5 * 0.7 + 0.3 * distance_score, 3),
+            "daily_eur": None,
+            "label": "Coût sur place inconnu",
+            "source": "prices",
+        }
+    onsite = daily * q.days
+    share = onsite / q.budget_eur if q.budget_eur > 0 else 1.0
+    # Sur place jusqu'à 30 % du budget : parfait ; 80 % et plus : le vol ne passera pas.
+    onsite_score = clamp(1 - (share - 0.3) / 0.5)
+    return {
+        "score": round(0.7 * onsite_score + 0.3 * distance_score, 3),
+        "daily_eur": round(daily, 1),
+        "onsite_eur": round(onsite),
+        "share": round(share, 3),
+        "label": f"Environ {daily:.0f} € par jour sur place",
+        "source": "prices",
+    }
+
+
+def evaluate(dest: str, q: Query) -> dict | None:
+    """Les quatre critères d'une destination, ou None si elle est exclue."""
+    country = store.countries().get(dest)
+    if not country or dest in (q.passport, q.home_country):
+        return None
+    visa = visa_criterion(q.passport, dest)
+    if not visa or (visa["kind"] == "required" and not q.include_embassy_visa):
+        return None
+    safety = safety_criterion(dest)
+    if safety["level"] == 4:
+        return None
+    if "mer" in q.interests and country["landlocked"]:
+        return None
+    km = store.distance_km(q.home_airport, country["airport"])
+    weather = weather_criterion(dest, q.month, q.interests)
+    budget = budget_criterion(dest, q, km)
+    criteria = {"visa": visa, "budget": budget, "weather": weather, "safety": safety}
+    score = sum(WEIGHTS[k] * criteria[k]["score"] for k in WEIGHTS)
+    if "proche" in q.interests:
+        score *= clamp(1.15 - km / 8000, 0.4, 1.0)
+    return {
+        "code": dest,
+        "name": country["name_fr"],
+        "city": country["city"],
+        "airport": country["airport"]["code"],
+        "km": round(km),
+        "bearing": round(store.bearing(q.home_airport, country["airport"])),
+        "score": round(score, 3),
+        "criteria": criteria,
+    }
+
+
+def rank(q: Query, limit: int = 5) -> list[dict]:
+    results = [r for r in (evaluate(code, q) for code in store.countries()) if r]
+    results.sort(key=lambda r: (-r["score"], r["km"]))
+    return results[:limit]
+
+
+def monthly(dest: str) -> dict | None:
+    return store.climate().get(dest)

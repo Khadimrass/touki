@@ -1,0 +1,53 @@
+name: Données
+
+# Reconstruit les fichiers de touki/data à partir des sources publiques :
+# chaque 1er du mois, à la main, ou quand le code de construction change.
+on:
+  schedule:
+    - cron: "23 4 1 * *"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Sources à reconstruire (séparées par des virgules)"
+        default: "countries,visas,safety,prices,climate"
+  push:
+    branches: [main]
+    paths: ["touki/build/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - name: Construire les données
+        id: build
+        run: |
+          set +e
+          python -m touki.build.build --only "${{ inputs.only || 'countries,visas,safety,prices,climate' }}"
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+      - name: Enregistrer les fichiers
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add touki/data/*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Données : mise à jour du $(date -u +%F)"
+          git pull --rebase origin main
+          git push
+      - name: Signaler une source en échec
+        if: steps.build.outputs.status != '0'
+        run: |
+          python -c "import json; m=json.load(open('touki/data/meta.json')); [print(k, '→', v.get('error')) for k, v in m['sources'].items() if not v.get('ok')]"
+          exit 1
