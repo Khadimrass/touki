@@ -1,4 +1,4 @@
-from touki.build import build
+from touki.build import build, sources
 
 COUNTRIES = [
     {
@@ -37,9 +37,15 @@ def test_advisory_titles_are_matched_to_countries():
 
 
 def test_prices_and_climate():
-    assert build.build_prices(
-        [{"countryiso3code": "MAR", "value": 0.3712, "date": "2024"}, {"countryiso3code": "MAR", "value": None, "date": "2024"}], COUNTRIES
-    ) == {"MA": {"pli": 0.3712, "year": 2024}}
+    rows = [
+        {"countryiso3code": "MAR", "value": 0.35, "date": "2023"},
+        {"countryiso3code": "MAR", "value": 0.3712, "date": "2024"},
+        {"countryiso3code": "MAR", "value": None, "date": "2025"},
+        {"countryiso3code": "", "value": 1.0, "date": "2024"},
+    ]
+    levels = sources.latest(rows)
+    assert levels == {"MAR": (0.3712, 2024)}
+    assert build.build_prices(levels, COUNTRIES) == {"MA": {"pli": 0.3712, "year": 2024}}
     daily = {
         "time": ["2023-04-01", "2023-04-02", "2024-04-01", "2024-05-01"],
         "temperature_2m_max": [20.0, 22.0, 24.0, 30.0],
@@ -72,3 +78,29 @@ def test_gateway_prefers_capital_international_and_overrides():
         )[0]
         == "TBS"
     )
+
+
+def _country(code):
+    return {"code": code, "airport": {"lat": 1.0, "lon": 2.0}}
+
+
+def test_climate_is_incremental_and_stops_on_daily_quota(monkeypatch):
+    daily = {"time": ["2024-04-01"], "temperature_2m_max": [25.0], "precipitation_sum": [0.0]}
+    calls = []
+
+    def fake_point(c, lat, lon, start, end):
+        calls.append(1)
+        if len(calls) == 2:
+            raise sources.RateLimited("minute", "Minutely API request limit exceeded")
+        if len(calls) == 4:
+            raise sources.RateLimited("day", "Daily API request limit exceeded")
+        return daily
+
+    monkeypatch.setattr(sources, "climate_point", fake_point)
+    slept = []
+    existing = {"MA": {"tmax": [1] * 12}, "XX": {"tmax": [0] * 12}}
+    out, missing = build.build_climate(None, [_country(k) for k in ["MA", "GE", "MY", "SC"]], existing, sleep=slept.append, clock=lambda: 0)
+    assert set(out) == {"MA", "GE", "MY"}  # MA gardé, XX retiré, GE et MY ajoutés
+    assert out["MA"] == {"tmax": [1] * 12}
+    assert missing == ["SC"]
+    assert 65 in slept  # pause après le quota par minute

@@ -58,7 +58,7 @@ SOURCES = {
     ),
     "prices": ("Banque mondiale : niveau des prix (PA.NUS.PPPC.RF)", "https://data.worldbank.org/indicator/PA.NUS.PPPC.RF"),
     "budget": ("Le Mag Voyage : budget à Madagascar", BUDGET_SOURCE),
-    "climate": ("Open-Meteo : archives météo 2020 à 2024", "https://open-meteo.com/en/docs/historical-weather-api"),
+    "climate": ("Open-Meteo : archives météo 2022 à 2024", "https://open-meteo.com/en/docs/historical-weather-api"),
 }
 
 

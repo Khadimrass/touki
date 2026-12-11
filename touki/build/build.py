@@ -1,6 +1,6 @@
 """Construit les données de TOUKI à partir des sources publiques.
 
-Usage : python -m touki.build.build [--skip-climate] [--only visas,safety,prices,climate]
+Usage : python -m touki.build.build [--only countries,visas,safety,prices,climate]
 
 Chaque source est indépendante : si une source ne répond pas, son fichier précédent est gardé
 et l'échec est noté dans meta.json. Les fichiers produits vont dans touki/data/.
@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
+import time
 import unicodedata
 from collections import defaultdict
 from datetime import UTC, date, datetime
@@ -20,7 +22,11 @@ from pathlib import Path
 from . import sources
 
 DATA = Path(__file__).resolve().parent.parent / "data"
-CLIMATE_YEARS = (2020, 2024)
+# Trois ans de relevés : 192 points × 3 ans pèsent environ 15 000 appels dans le décompte d'Open-Meteo,
+# soit deux jours de quota gratuit. La construction est donc incrémentale (voir build_climate).
+CLIMATE_YEARS = (2022, 2024)
+CLIMATE_PAUSE = float(os.environ.get("CLIMATE_PAUSE", "9"))
+CLIMATE_MAX_MINUTES = float(os.environ.get("CLIMATE_MAX_MINUTES", "150"))
 
 # Exigences du Passport Index ramenées à cinq catégories.
 REQUIREMENT = {
@@ -110,13 +116,34 @@ def build_visas(rows: list[dict]) -> dict:
 
 # Pays dont la capitale n'est pas la porte d'entrée habituelle : on prend le principal aéroport international.
 GATEWAY_OVERRIDES = {
-    "AU": ("SYD", "Sydney"), "BR": ("GRU", "São Paulo"), "CA": ("YYZ", "Toronto"), "US": ("JFK", "New York"),
-    "TR": ("IST", "Istanbul"), "NZ": ("AKL", "Auckland"), "CH": ("ZRH", "Zurich"), "ZA": ("JNB", "Johannesburg"),
-    "MA": ("CMN", "Casablanca"), "GB": ("LHR", "London"), "DE": ("BER", "Berlin"), "TH": ("BKK", "Bangkok"),
-    "KR": ("ICN", "Seoul"), "IL": ("TLV", "Tel Aviv"), "BO": ("LPB", "La Paz"), "AR": ("EZE", "Buenos Aires"),
-    "CI": ("ABJ", "Abidjan"), "TZ": ("DAR", "Dar es Salaam"), "MM": ("RGN", "Yangon"), "QA": ("DOH", "Doha"),
-    "RO": ("OTP", "Bucharest"), "UA": ("KBP", "Kyiv"), "PA": ("PTY", "Panama City"), "CY": ("LCA", "Larnaca"),
-    "SV": ("SAL", "San Salvador"), "FM": ("PNI", "Pohnpei"), "GQ": ("SSG", "Malabo"), "JO": ("AMM", "Amman"),
+    "AU": ("SYD", "Sydney"),
+    "BR": ("GRU", "São Paulo"),
+    "CA": ("YYZ", "Toronto"),
+    "US": ("JFK", "New York"),
+    "TR": ("IST", "Istanbul"),
+    "NZ": ("AKL", "Auckland"),
+    "CH": ("ZRH", "Zurich"),
+    "ZA": ("JNB", "Johannesburg"),
+    "MA": ("CMN", "Casablanca"),
+    "GB": ("LHR", "London"),
+    "DE": ("BER", "Berlin"),
+    "TH": ("BKK", "Bangkok"),
+    "KR": ("ICN", "Seoul"),
+    "IL": ("TLV", "Tel Aviv"),
+    "BO": ("LPB", "La Paz"),
+    "AR": ("EZE", "Buenos Aires"),
+    "CI": ("ABJ", "Abidjan"),
+    "TZ": ("DAR", "Dar es Salaam"),
+    "MM": ("RGN", "Yangon"),
+    "QA": ("DOH", "Doha"),
+    "RO": ("OTP", "Bucharest"),
+    "UA": ("KBP", "Kyiv"),
+    "PA": ("PTY", "Panama City"),
+    "CY": ("LCA", "Larnaca"),
+    "SV": ("SAL", "San Salvador"),
+    "FM": ("PNI", "Pohnpei"),
+    "GQ": ("SSG", "Malabo"),
+    "JO": ("AMM", "Amman"),
 }
 
 
@@ -226,14 +253,9 @@ def build_safety(items: list[dict], raw_countries: list[dict]) -> tuple[dict, li
 # --------------------------------------------------------------------------- prix
 
 
-def build_prices(rows: list[dict], raw_countries: list[dict]) -> dict:
+def build_prices(levels: dict[str, tuple[float, int]], raw_countries: list[dict]) -> dict:
     iso3_to_2 = {c["cca3"]: c["cca2"] for c in raw_countries}
-    out = {}
-    for r in rows:
-        code = iso3_to_2.get(r.get("countryiso3code") or "")
-        if code and r.get("value") is not None:
-            out[code] = {"pli": round(float(r["value"]), 4), "year": int(r["date"])}
-    return out
+    return {iso3_to_2[k]: {"pli": round(v, 4), "year": y} for k, (v, y) in sorted(levels.items()) if k in iso3_to_2 and v > 0}
 
 
 # --------------------------------------------------------------------------- météo
@@ -266,14 +288,37 @@ def monthly_climate(daily: dict) -> dict:
     }
 
 
-def build_climate(c, countries: list[dict]) -> dict:
+def build_climate(c, countries: list[dict], existing: dict, sleep=time.sleep, clock=time.monotonic) -> tuple[dict, list[str]]:
+    """Complète les moyennes mensuelles des pays qui n'en ont pas encore, dans la limite du quota.
+
+    Un point à la fois, avec une pause entre deux appels (quota par minute). Quota horaire atteint :
+    attente d'une heure si le temps le permet. Quota du jour atteint : arrêt, la suite au prochain passage.
+    Renvoie les données (anciennes et nouvelles) et la liste des pays encore manquants.
+    """
     start, end = f"{CLIMATE_YEARS[0]}-01-01", f"{CLIMATE_YEARS[1]}-12-31"
-    points = [(x["airport"]["lat"], x["airport"]["lon"]) for x in countries]
-    results = sources.climate(c, points, start, end)
-    out = {}
-    for country, res in zip(countries, results, strict=True):
-        out[country["code"]] = monthly_climate(res.get("daily", {}))
-    return out
+    codes = {x["code"] for x in countries}
+    out = {k: v for k, v in existing.items() if k in codes}
+    todo = [x for x in countries if x["code"] not in out]
+    deadline = clock() + CLIMATE_MAX_MINUTES * 60
+    i = 0
+    while i < len(todo):
+        x = todo[i]
+        try:
+            daily = sources.climate_point(c, x["airport"]["lat"], x["airport"]["lon"], start, end)
+        except sources.RateLimited as e:
+            wait = {"minute": 65, "hour": 3605}.get(e.scope)
+            if wait is None or clock() + wait > deadline:
+                print(f"     climat : quota ({e.scope}) atteint, reprise au prochain passage", flush=True)
+                break
+            print(f"     climat : quota ({e.scope}), pause de {wait} s", flush=True)
+            sleep(wait)
+            continue
+        out[x["code"]] = monthly_climate(daily)
+        i += 1
+        if i < len(todo):
+            sleep(CLIMATE_PAUSE)
+    missing = [x["code"] for x in countries if x["code"] not in out]
+    return out, missing
 
 
 # --------------------------------------------------------------------------- assemblage
@@ -345,12 +390,25 @@ def main(argv: list[str] | None = None) -> int:
                 failed("prices", "https://data.worldbank.org/indicator/PA.NUS.PPPC.RF", e)
 
         if "climate" in todo:
+            url = "https://open-meteo.com/en/docs/historical-weather-api"
             try:
-                clim = build_climate(c, countries)
+                clim, missing = build_climate(c, countries, read("climate.json", {}))
                 write("climate.json", clim)
-                done("climate", "https://open-meteo.com/en/docs/historical-weather-api", len(clim), years=list(CLIMATE_YEARS))
+                if missing:
+                    meta["sources"]["climate"] = {
+                        "url": url,
+                        "ok": True,
+                        "partial": True,
+                        "count": len(clim),
+                        "missing": missing,
+                        "built_on": today,
+                        "years": list(CLIMATE_YEARS),
+                    }
+                    print(f"part climate    {len(clim)} (il en manque {len(missing)})", flush=True)
+                else:
+                    done("climate", url, len(clim), years=list(CLIMATE_YEARS))
             except Exception as e:  # noqa: BLE001
-                failed("climate", "https://open-meteo.com/en/docs/historical-weather-api", e)
+                failed("climate", url, e)
 
     meta["built_at"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%MZ")
     write("meta.json", meta)
