@@ -33,16 +33,17 @@ def facts(r: dict, month: int) -> dict:
 
 
 def template(r: dict, month: int) -> str:
-    """Phrase construite sans IA, à partir des mêmes faits."""
+    """Phrases construites sans IA, à partir des mêmes faits."""
     c = r["criteria"]
-    visa = c["visa"]["label"].lower()
-    parts = [f"{visa} pour ton passeport"]
+    km = f"{r['km']:,}".replace(",", "\u202f")
+    out = [f"{c['visa']['label']} pour ton passeport, à {km} km."]
     if c["safety"].get("level"):
-        parts.append(f"niveau {c['safety']['level']} sur 4 des conseils aux voyageurs")
+        out.append(f"Conseils aux voyageurs : niveau {c['safety']['level']} sur 4.")
     if c["weather"].get("tmax") is not None:
-        parts.append(f"{c['weather']['label']} en {MONTHS[month - 1]}")
-    text = ", ".join(parts)
-    return text[0].upper() + text[1:] + f", à {r['km']:,} km.".replace(",", " ")
+        out.append(f"En {MONTHS[month - 1]} : {c['weather']['label']}.")
+    if c["budget"].get("daily_eur") is not None:
+        out.append(f"Sur place, environ {c['budget']['daily_eur']:.0f} € par jour.")
+    return " ".join(out)
 
 
 def numbers(text: str) -> set[str]:

@@ -12,7 +12,8 @@ def result(code="GE"):
 def test_template_without_ai():
     texts, origin = asyncio.run(explain.explain([result()], 4))
     assert origin == "modele"
-    assert texts["GE"].startswith("E-visa en ligne pour ton passeport, niveau 1 sur 4")
+    assert texts["GE"].startswith("E-visa en ligne pour ton passeport, à ")
+    assert "niveau 1 sur 4" in texts["GE"] and "  " not in texts["GE"]
     assert "17 °C" in texts["GE"] and "avril" in texts["GE"]
 
 
