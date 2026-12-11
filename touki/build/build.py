@@ -48,6 +48,7 @@ ADVISORY_ALIASES = {
     "democratic republic of the congo": "CD",
     "drc": "CD",
     "republic of the congo": "CG",
+    "republic of congo": "CG",
     "israel the west bank and gaza": "IL",
     "mainland china": "CN",
     "china": "CN",
@@ -91,7 +92,7 @@ ADVISORY_ALIASES = {
 def fold(text: str) -> str:
     text = unicodedata.normalize("NFKD", text.lower())
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
-    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", text.replace("'", "")).split())
+    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", text.replace("'", "").replace("\u2019", "")).split())
 
 
 # --------------------------------------------------------------------------- visas
@@ -234,6 +235,8 @@ def build_safety(items: list[dict], raw_countries: list[dict]) -> tuple[dict, li
         if not parsed:
             continue
         name, level = parsed
+        name = re.sub(r"\s*travel advisory\s*$", "", name, flags=re.I)
+        name = re.sub(r"^the\s+", "", name, flags=re.I)
         key = fold(name)
         code = idx.get(key) or idx.get(fold(re.sub(r"\(.*?\)", "", name))) or idx.get(fold(name.split(",")[0]))
         if not code:

@@ -22,7 +22,7 @@ def test_advisory_titles_are_matched_to_countries():
     items = [
         {"Title": "Burma (Myanmar) - Level 4: Do Not Travel", "Published": "2026-05-08T00:00:00"},
         {"Title": "Morocco - Level 2: Exercise Increased Caution", "Published": "2026-09-04T10:00:00"},
-        {"Title": "Côte d'Ivoire - Level 1: Exercise Normal Precautions"},
+        {"Title": "The Côte d\u2019Ivoire Travel Advisory - Level 1: Exercise Normal Precautions"},
         {"Title": "Atlantis - Level 1: Exercise Normal Precautions"},
         {"Title": "Worldwide Caution"},
     ]
