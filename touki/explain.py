@@ -28,7 +28,7 @@ def facts(r: dict, month: int) -> dict:
         "visa": c["visa"]["label"],
         "securite": c["safety"]["label"],
         "meteo": f"{c['weather']['label']} en {MONTHS[month - 1]}",
-        "cout_par_jour_eur": c["budget"].get("daily_eur"),
+        "cout_par_jour_eur": round(c["budget"]["daily_eur"]) if c["budget"].get("daily_eur") is not None else None,
     }
 
 
@@ -50,8 +50,17 @@ def numbers(text: str) -> set[str]:
     return {n.replace(" ", "").replace(" ", "").replace(",", ".") for n in re.findall(r"\d[\d\s ]*(?:[.,]\d+)?", text)}
 
 
+# Un nombre écrit en lettres échapperait à la vérification : il fait rejeter la phrase.
+NUMBER_WORDS = re.compile(
+    r"\b(deux|trois|quatre|cinq|six|sept|huit|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cents?|mille)\b",
+    re.I,
+)
+
+
 def grounded(text: str, fact: dict) -> bool:
-    """Chaque nombre du texte doit figurer dans les faits."""
+    """Chaque nombre du texte doit figurer dans les faits, écrit en chiffres."""
+    if NUMBER_WORDS.search(text):
+        return False
     known = numbers(json.dumps(fact, ensure_ascii=False)) | {str(int(float(v))) for v in fact.values() if isinstance(v, int | float)}
     known |= {n.split(".")[0] for n in known}
     return all(n.split(".")[0] in known or n in known for n in numbers(text))
@@ -97,7 +106,7 @@ async def _ask_gemini(prompt: str) -> dict:
 
 
 PROMPT = """Tu aides un voyageur à choisir une destination. Pour chaque destination ci-dessous, écris une ou deux phrases courtes, en français, en tutoyant, qui expliquent pourquoi elle lui convient pour {mois}.
-Règles : n'utilise que les faits donnés ; n'ajoute aucun chiffre, aucun lieu, aucune activité qui n'y figure pas ; pas de superlatifs ; ne répète pas le nom du pays au début.
+Règles : n'utilise que les faits donnés ; écris les nombres en chiffres, tels qu'ils figurent dans les faits ; n'ajoute aucun chiffre, aucun lieu, aucune activité qui n'y figure pas ; pas de superlatifs ; ne répète pas le nom du pays au début.
 Réponds uniquement en JSON : un objet dont les clés sont les codes de pays et les valeurs les textes.
 
 Faits :

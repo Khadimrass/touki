@@ -42,3 +42,9 @@ def test_rank_models():
         "gemini-3.5-flash-lite",
         "gemini-3.5-flash",
     ]
+
+
+def test_grounding_rejects_numbers_written_in_words():
+    f = explain.facts(result(), 4)
+    assert not explain.grounded("Tu peux rester quatre-vingt-dix jours sans visa.", f)
+    assert explain.grounded("Un e-visa suffit, et tu restes sur place une semaine.", f)
