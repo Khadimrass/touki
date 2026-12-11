@@ -1,0 +1,130 @@
+"""« Pourquoi ce choix » : une ou deux phrases par destination, rédigées par Gemini à partir des faits calculés.
+
+Gemini ne reçoit que les faits du classement et doit s'y tenir : une explication qui contient
+un nombre absent des faits est rejetée et remplacée par une phrase construite sans IA.
+Sans clé Gemini, ou si Gemini ne répond pas, ce sont aussi ces phrases-là qui s'affichent.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+
+MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+_cache: dict[str, tuple[float, dict]] = {}
+CACHE_SECONDS = 24 * 3600
+_models: list[str] | None = None
+_EXCLUDED = ("image", "tts", "audio", "live", "embedding", "thinking", "exp", "robotics", "computer", "learnlm", "8b")
+
+
+def facts(r: dict, month: int) -> dict:
+    c = r["criteria"]
+    return {
+        "pays": r["name"],
+        "ville": r["city"],
+        "distance_km": r["km"],
+        "visa": c["visa"]["label"],
+        "securite": c["safety"]["label"],
+        "meteo": f"{c['weather']['label']} en {MONTHS[month - 1]}",
+        "cout_par_jour_eur": c["budget"].get("daily_eur"),
+    }
+
+
+def template(r: dict, month: int) -> str:
+    """Phrase construite sans IA, à partir des mêmes faits."""
+    c = r["criteria"]
+    visa = c["visa"]["label"].lower()
+    parts = [f"{visa} pour ton passeport"]
+    if c["safety"].get("level"):
+        parts.append(f"niveau {c['safety']['level']} sur 4 des conseils aux voyageurs")
+    if c["weather"].get("tmax") is not None:
+        parts.append(f"{c['weather']['label']} en {MONTHS[month - 1]}")
+    text = ", ".join(parts)
+    return text[0].upper() + text[1:] + f", à {r['km']:,} km.".replace(",", " ")
+
+
+def numbers(text: str) -> set[str]:
+    return {n.replace(" ", "").replace(" ", "").replace(",", ".") for n in re.findall(r"\d[\d\s ]*(?:[.,]\d+)?", text)}
+
+
+def grounded(text: str, fact: dict) -> bool:
+    """Chaque nombre du texte doit figurer dans les faits."""
+    known = numbers(json.dumps(fact, ensure_ascii=False)) | {str(int(float(v))) for v in fact.values() if isinstance(v, int | float)}
+    known |= {n.split(".")[0] for n in known}
+    return all(n.split(".")[0] in known or n in known for n in numbers(text))
+
+
+def rank_models(names: list[str]) -> list[str]:
+    def version(n: str) -> float:
+        m = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
+        return float(m.group(1)) if m else 0.0
+
+    flash = [n for n in names if "flash" in n and n.startswith("gemini-") and not any(x in n for x in _EXCLUDED)]
+    return sorted(set(flash), key=lambda n: ("preview" in n, "lite" not in n, "latest" in n, -version(n), len(n), n))
+
+
+async def _ask_gemini(prompt: str) -> dict:
+    global _models
+    from google import genai
+    from google.genai import errors, types
+
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    if _models is None:
+        env = [m.strip() for m in os.environ.get("GEMINI_MODELS", "").split(",") if m.strip()]
+        if env:
+            _models = env
+        else:
+            names = []
+            async for m in await client.aio.models.list():
+                if "generateContent" in (m.supported_actions or []) and m.name:
+                    names.append(m.name.removeprefix("models/"))
+            _models = rank_models(names)[:4]
+    last: Exception | None = None
+    for model in _models:
+        try:
+            resp = await client.aio.models.generate_content(
+                model=model,
+                contents=prompt,
+                config=types.GenerateContentConfig(response_mime_type="application/json"),
+            )
+            return json.loads(resp.text or "{}")
+        except (errors.APIError, json.JSONDecodeError) as e:
+            last = e
+    raise RuntimeError(f"Gemini indisponible : {last}")
+
+
+PROMPT = """Tu aides un voyageur à choisir une destination. Pour chaque destination ci-dessous, écris une ou deux phrases courtes, en français, en tutoyant, qui expliquent pourquoi elle lui convient pour {mois}.
+Règles : n'utilise que les faits donnés ; n'ajoute aucun chiffre, aucun lieu, aucune activité qui n'y figure pas ; pas de superlatifs ; ne répète pas le nom du pays au début.
+Réponds uniquement en JSON : un objet dont les clés sont les codes de pays et les valeurs les textes.
+
+Faits :
+{faits}"""
+
+
+async def explain(results: list[dict], month: int, use_ai: bool = True) -> tuple[dict[str, str], str]:
+    """Renvoie ({code: texte}, origine) où origine vaut « gemini », « mixte » ou « modele »."""
+    base = {r["code"]: template(r, month) for r in results}
+    if not use_ai or not os.environ.get("GEMINI_API_KEY") or not results:
+        return base, "modele"
+    all_facts = {r["code"]: facts(r, month) for r in results}
+    key = json.dumps([month, all_facts], sort_keys=True, ensure_ascii=False)
+    hit = _cache.get(key)
+    if hit and time.time() - hit[0] < CACHE_SECONDS:
+        return hit[1]
+    try:
+        answer = await _ask_gemini(PROMPT.format(mois=MONTHS[month - 1], faits=json.dumps(all_facts, ensure_ascii=False, indent=1)))
+    except Exception:  # noqa: BLE001 - toute panne de Gemini : on garde les phrases sans IA
+        return base, "modele"
+    out, from_ai = {}, 0
+    for code, fallback in base.items():
+        text = answer.get(code) if isinstance(answer, dict) else None
+        if isinstance(text, str) and 20 <= len(text) <= 400 and grounded(text, all_facts[code]):
+            out[code] = text.strip()
+            from_ai += 1
+        else:
+            out[code] = fallback
+    origin = "gemini" if from_ai == len(base) else "mixte" if from_ai else "modele"
+    _cache[key] = (time.time(), (out, origin))
+    return out, origin
