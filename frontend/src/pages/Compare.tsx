@@ -25,8 +25,8 @@ export default function Compare() {
   const rows: [string, (d: Destination) => string, boolean?][] = [
     ["Visa", (d) => d.criteria.visa.label],
     ["Sécurité", (d) => (d.criteria.safety.level ? `Niveau ${d.criteria.safety.level} sur 4` : "Pas d'avis")],
-    [`Maximale de ${month}`, (d) => (d.criteria.weather.tmax != null ? `${Math.round(d.criteria.weather.tmax)} °C` : "Inconnue")],
-    [`Pluie de ${month}`, (d) => (d.criteria.weather.wet_days != null ? `${num(d.criteria.weather.precip ?? 0)} mm, ${String(d.criteria.weather.wet_days).replace(".", ",")} jours` : "Inconnue")],
+    [`Maximale ${de(month)}`, (d) => (d.criteria.weather.tmax != null ? `${Math.round(d.criteria.weather.tmax)} °C` : "Inconnue")],
+    [`Pluie ${de(month)}`, (d) => (d.criteria.weather.wet_days != null ? `${num(d.criteria.weather.precip ?? 0)} mm, ${String(d.criteria.weather.wet_days).replace(".", ",")} jours` : "Inconnue")],
     [`Distance ${de(origin)}`, (d) => `${num(d.km)} km`, true],
     [`Sur place, ${search.days} jours`, (d) => (d.criteria.budget.onsite != null ? money(d.criteria.budget.onsite, search.currency) : "Inconnu"), true],
   ];

@@ -58,7 +58,7 @@ export default function Destination() {
                   disabled={flights.isPending}
                   className="inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-2.5 rounded-2xl border-0 bg-ink px-[22px] text-[17px] font-bold text-white disabled:opacity-70"
                 >
-                  {flights.isPending ? "Recherche des vols…" : `Chercher les vols de ${d.month}`}
+                  {flights.isPending ? "Recherche des vols…" : `Chercher les vols ${de(d.month)}`}
                   <Icon name="arrow" width={2.4} stroke="#F4A300" />
                 </button>
                 <a href={ESCALE} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-[14px] border-[1.5px] border-ink px-[18px] font-semibold no-underline">

@@ -108,7 +108,7 @@ function Legend({ month }: { month: string }) {
       {CRITERIA.map((c) => (
         <li key={c.key} className="flex items-center gap-1.5">
           <span className="h-1.5 w-3.5 rounded-[3px]" style={{ background: c.color }} />
-          {c.key === "weather" ? `Météo de ${month}` : c.label}
+          {c.key === "weather" ? `Météo ${de(month)}` : c.label}
         </li>
       ))}
       <li>Un quart plein : critère au mieux. Pâle : moyen.</li>
@@ -145,7 +145,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
         <dl className="m-0 hidden grid-cols-2 gap-x-5 gap-y-2.5 text-[15px] md:grid">
           <Item label="Visa" value={r.criteria.visa.label} />
           <Item label={`Sur place, ${days} jours`} value={b.onsite != null ? `${money(b.onsite, currency)}` : b.label} mono={b.onsite != null} />
-          <Item label={`Météo de ${month}`} value={r.criteria.weather.label} />
+          <Item label={`Météo ${de(month)}`} value={r.criteria.weather.label} />
           <Item label="Sécurité" value={r.criteria.safety.label} />
         </dl>
         {r.why && <p className="m-0 hidden max-w-[68ch] text-[15.5px] leading-normal md:block">{r.why}</p>}
