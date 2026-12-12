@@ -104,3 +104,11 @@ def test_climate_is_incremental_and_stops_on_daily_quota(monkeypatch):
     assert out["MA"] == {"tmax": [1] * 12}
     assert missing == ["SC"]
     assert 65 in slept  # pause après le quota par minute
+
+
+def test_climate_stops_when_time_is_up(monkeypatch):
+    monkeypatch.setattr(sources, "climate_point", lambda *a: {"time": [], "temperature_2m_max": [], "precipitation_sum": []})
+    ticks = iter([0, 0, 10**9, 10**9])
+    out, missing = build.build_climate(None, [_country(k) for k in ["MA", "GE", "MY"]], {}, sleep=lambda s: None, clock=lambda: next(ticks))
+    assert list(out) == ["MA"]
+    assert missing == ["GE", "MY"]

@@ -305,6 +305,9 @@ def build_climate(c, countries: list[dict], existing: dict, sleep=time.sleep, cl
     deadline = clock() + CLIMATE_MAX_MINUTES * 60
     i = 0
     while i < len(todo):
+        if clock() > deadline:
+            print(f"     climat : temps écoulé, reprise au prochain passage ({i} pays ajoutés)", flush=True)
+            break
         x = todo[i]
         try:
             daily = sources.climate_point(c, x["airport"]["lat"], x["airport"]["lon"], start, end)
@@ -318,6 +321,8 @@ def build_climate(c, countries: list[dict], existing: dict, sleep=time.sleep, cl
             continue
         out[x["code"]] = monthly_climate(daily)
         i += 1
+        if i % 10 == 0:
+            print(f"     climat : {i}/{len(todo)}", flush=True)
         if i < len(todo):
             sleep(CLIMATE_PAUSE)
     missing = [x["code"] for x in countries if x["code"] not in out]
