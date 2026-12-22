@@ -6,6 +6,14 @@ L'idée vient d'un passeport sénégalais : avec lui, la plupart des comparateur
 
 **En ligne : https://touki-gob8.onrender.com** (offre gratuite de Render : le premier chargement peut prendre une minute.)
 
+![Résultats : cinq destinations classées et la rose des distances](docs/resultats.png)
+
+Les captures viennent du site lancé en local avec les données du 22 décembre 2026 ; en local, les phrases d'explication sont celles construites sans IA.
+
+| Accueil | Fiche destination | Sur téléphone |
+|---|---|---|
+| ![La phrase de recherche](docs/accueil.png) | ![Visa, sécurité, météo des douze mois et budget](docs/fiche.png) | ![Version mobile](docs/mobile.png) |
+
 ## Ce que fait le site
 
 - **Une phrase de recherche.** « Je pars d'Istanbul en avril pour 7 jours avec 60 000 TRY en tout », plus des envies (la mer, la chaleur, la fraîcheur, pas trop loin).
@@ -29,7 +37,7 @@ Toutes les données sont publiques et reconstruites automatiquement par le workf
 | Taux de change | Banque centrale européenne, via [Frankfurter](https://www.frankfurter.app) | à la volée |
 | Vols | Google Flights, via [SerpApi](https://serpapi.com) | à la demande |
 
-Le quota gratuit d'Open-Meteo ne permet pas de télécharger trois ans de relevés pour 192 pays en une fois. La construction de la météo est donc incrémentale : chaque passage complète les pays manquants jusqu'au quota, et `meta.json` liste ceux qui restent. Tant qu'un pays n'a pas de relevés, son critère météo compte pour moitié.
+Le quota gratuit d'Open-Meteo ne permet pas de télécharger trois ans de relevés pour 192 pays en une fois. La construction de la météo est donc incrémentale : chaque passage complète les pays manquants jusqu'au quota, et `meta.json` liste ceux qui restent. Les 192 pays sont couverts depuis le 22 décembre 2026.
 
 ## Les règles de notation
 
