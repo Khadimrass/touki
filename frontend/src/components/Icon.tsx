@@ -51,15 +51,3 @@ export function Icon({ name, size = 18, stroke = "currentColor", width = 1.8 }: 
     </svg>
   );
 }
-
-type IconProps = Parameters<typeof Icon>[0];
-
-/** Deux icônes superposées : l'une se fond dans l'autre quand `on` change. */
-export function SwapIcon({ from, to, on, ...rest }: Omit<IconProps, "name"> & { from: IconProps["name"]; to: IconProps["name"]; on: boolean }) {
-  return (
-    <span className={`swap ${on ? "is-on" : ""}`}>
-      <Icon name={from} {...rest} />
-      <Icon name={to} {...rest} />
-    </span>
-  );
-}

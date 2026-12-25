@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Pill, Segmented } from "../components/Buttons";
 import { Icon } from "../components/Icon";
 import { Header } from "../components/Layout";
 import { PassportPicker } from "../components/PassportPicker";
@@ -8,6 +9,11 @@ import { loadSearch, saveSearch } from "../lib/storage";
 import { useOptions } from "../lib/useOptions";
 
 const DAYS = [3, 5, 7, 10, 14, 21, 30];
+
+const STYLES = [
+  ["petit_budget", "petit budget"],
+  ["confort", "confortablement"],
+] as const;
 
 const CRITERIA_CARDS = [
   { icon: "passport", title: "Visa", text: "Sans visa, e-visa ou visa à l'arrivée pour ton passeport. Les pays où il faut passer par l'ambassade sont écartés, sauf si tu le demandes." },
@@ -108,43 +114,18 @@ export function Home() {
 
             <fieldset className="m-0 flex flex-wrap items-center gap-3 border-0 p-0">
               <legend className="float-left mr-2 text-[18px] font-semibold text-soft">J'aime :</legend>
-              {o.interests.map((it) => {
-                const on = s.interests.includes(it.code);
-                return (
-                  <label
-                    key={it.code}
-                    className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[16px] font-semibold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-saffron ${on ? "bg-ink text-white" : "border-[1.5px] border-[#C7D2E5] bg-card"}`}
-                  >
-                    <input type="checkbox" checked={on} onChange={() => toggle(it.code)} className="size-[18px] accent-saffron" />
-                    {it.label}
-                  </label>
-                );
-              })}
+              {o.interests.map((it) => (
+                <Pill key={it.code} label={it.label} on={s.interests.includes(it.code)} onChange={() => toggle(it.code)} />
+              ))}
             </fieldset>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-[16px]">
-              <fieldset className="m-0 flex flex-wrap items-center gap-3 border-0 p-0">
-                <legend className="float-left mr-1 font-semibold text-soft">Je voyage</legend>
-                {(
-                  [
-                    ["petit_budget", "petit budget"],
-                    ["confort", "confortablement"],
-                  ] as const
-                ).map(([v, label]) => (
-                  <label key={v} className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-                    <input type="radio" name="style" checked={s.style === v} onChange={() => set("style", v)} className="size-[18px] accent-ink" />
-                    {label}
-                  </label>
-                ))}
-              </fieldset>
-              <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-                <input type="checkbox" checked={s.include_embassy_visa} onChange={(e) => set("include_embassy_visa", e.target.checked)} className="size-[18px] accent-ink" />
-                Montrer aussi les pays avec visa d'ambassade
-              </label>
+            <div className="flex flex-wrap gap-x-6 gap-y-3 text-[16px]">
+              <Segmented name="style" legend="Je voyage" value={s.style} options={STYLES} onChange={(v) => set("style", v)} />
+              <Pill label="Montrer aussi les pays avec visa d'ambassade" on={s.include_embassy_visa} onChange={() => set("include_embassy_visa", !s.include_embassy_visa)} />
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <button type="submit" disabled={failed || !budgetOk} className="inline-flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-0 bg-ink px-6 text-[19px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={failed || !budgetOk} className="btn btn-main btn-lg max-sm:w-full">
                 Trouver où partir
                 <Icon name="arrow" size={20} stroke="#F4A300" width={2.4} />
               </button>
@@ -157,7 +138,7 @@ export function Home() {
 
         <section aria-label="Les quatre critères" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CRITERIA_CARDS.map((c) => (
-            <div key={c.title} className="flex flex-col gap-2 rounded-[18px] bg-card p-6">
+            <div key={c.title} className="flex flex-col gap-2 panel rounded-[18px] bg-card p-6">
               <Icon name={c.icon} size={28} stroke="#14213D" />
               <p className="m-0 font-display text-[20px] font-bold">{c.title}</p>
               <p className="m-0 text-[16px] leading-normal font-semibold text-soft">{c.text}</p>

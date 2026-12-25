@@ -22,6 +22,7 @@
   --color-rule: #d5ddeb;
   --color-saffron: #f4a300;
   --color-jade: #0f8b6c;
+  --color-done: #0b7a5e;
   --color-slate: #9aa6bf;
   --color-night-line: #3b4c77;
   --color-night-text: #c9d3e8;
@@ -55,6 +56,139 @@
   input,
   button {
     font: inherit;
+  }
+}
+
+/* ------------------------------- Boutons ------------------------------- */
+
+/* Une seule forme pour tous. Plein : l'action principale. Contour : la suivante. Vert : c'est fait. */
+@layer components {
+  .btn {
+    position: relative;
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1.5px solid transparent;
+    border-radius: 12px;
+    padding: 0 20px;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 160ms,
+      border-color 160ms,
+      color 160ms,
+      transform 120ms;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .btn-lg {
+    min-height: 56px;
+    border-radius: 14px;
+    padding: 0 28px;
+    font-size: 18px;
+  }
+  .btn-main,
+  .btn-main:hover {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .btn-main:hover:not(:disabled) {
+    background: var(--color-ink-2);
+  }
+  .btn-line,
+  .btn-line:hover {
+    border-color: var(--color-slate);
+    background: transparent;
+    color: var(--color-ink);
+  }
+  .btn-line:hover:not(:disabled) {
+    border-color: var(--color-ink);
+  }
+  .btn-sun,
+  .btn-sun:hover {
+    background: var(--color-saffron);
+    color: var(--color-ink);
+  }
+  .btn-sun:hover {
+    background: #ffb31f;
+  }
+  .btn.is-done,
+  .btn.is-done:disabled {
+    border-color: transparent;
+    background: var(--color-done);
+    color: #fff;
+    opacity: 1;
+  }
+}
+
+/* « C'est fait » : le bouton passe au vert, la coche se dessine, une onde part du bord */
+.btn.is-new {
+  animation: done 320ms ease-out;
+}
+.btn.is-new::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--color-done);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: wave 520ms ease-out both;
+}
+.btn.is-new .drawn path {
+  stroke-dasharray: 1;
+  animation: draw 260ms 80ms ease-out both;
+}
+@keyframes done {
+  40% {
+    transform: scale(1.06);
+  }
+}
+@keyframes wave {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    inset: -12px;
+    border-radius: 22px;
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Cartes : un bord fin et une ombre douce les détachent du fond */
+.panel {
+  border: 1px solid rgb(20 33 61 / 0.08);
+  box-shadow:
+    0 1px 2px rgb(20 33 61 / 0.06),
+    0 8px 24px -12px rgb(20 33 61 / 0.22);
+}
+
+/* La forme des résultats, le temps que le serveur réponde */
+.bone {
+  border-radius: 8px;
+  background: var(--color-rule);
+  animation: breathe 1.4s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
   }
 }
 
@@ -109,30 +243,6 @@
   animation-duration: 120ms;
 }
 
-/* Deux icônes superposées : l'une se fond dans l'autre */
-.swap {
-  display: inline-grid;
-  place-items: center;
-}
-.swap > * {
-  grid-area: 1 / 1;
-  transition:
-    opacity 200ms,
-    transform 200ms,
-    filter 200ms;
-}
-.swap > :last-child,
-.swap.is-on > :first-child {
-  opacity: 0;
-  transform: scale(0.5);
-  filter: blur(4px);
-}
-.swap.is-on > :last-child {
-  opacity: 1;
-  transform: none;
-  filter: none;
-}
-
 /* Les grands titres montent de derrière un masque */
 .masked {
   animation: masked 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -170,10 +280,17 @@
 @media (prefers-reduced-motion: reduce) {
   .masked,
   .bar-in,
-  .pop {
+  .pop,
+  .bone,
+  .btn.is-new,
+  .btn.is-new::after,
+  .btn.is-new .drawn path {
     animation: none;
   }
-  .swap > * {
+  .btn.is-new::after {
+    display: none;
+  }
+  .btn {
     transition: none;
   }
 }

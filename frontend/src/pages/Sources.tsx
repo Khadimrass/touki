@@ -28,7 +28,7 @@ export default function Sources() {
         {q.data && (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {Object.entries(q.data.sources).map(([key, s]) => (
-              <li key={key} className="flex flex-col gap-2 rounded-[18px] bg-card p-6">
+              <li key={key} className="flex flex-col gap-2 panel rounded-[18px] bg-card p-6">
                 <a href={s.url} target="_blank" rel="noreferrer" className="font-display text-[19px] font-bold">
                   {s.title}
                 </a>

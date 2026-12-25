@@ -55,7 +55,7 @@ export default function Compare() {
         {codes.length > 0 && ready.length < codes.length && !failed && <Loading text="Je rassemble les fiches…" />}
         {failed && <Failure error={failed.error} />}
         {ready.length > 0 && ready.length === codes.length && (
-          <div className="overflow-x-auto rounded-[22px] bg-card">
+          <div className="panel overflow-x-auto rounded-[22px] bg-card">
             <table className="w-full min-w-[640px] border-separate border-spacing-0">
               <thead>
                 <tr>

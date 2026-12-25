@@ -26,7 +26,7 @@ export function SearchChips({ s, options }: { s: Search; options: Options }) {
       <Link
         to="/"
         aria-label="Modifier la recherche"
-        className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border-[1.5px] border-ink font-semibold no-underline md:px-4"
+        className="btn btn-line ml-auto max-md:px-3"
       >
         <Icon name="sliders" />
         <span className="hidden md:inline">Modifier</span>

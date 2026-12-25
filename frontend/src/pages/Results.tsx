@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { SearchChips } from "../components/Chips";
+import { CompareButton } from "../components/Buttons";
 import { RankedFlag } from "../components/Flag";
 import { Icon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
@@ -51,7 +52,7 @@ export function Results() {
       </Header>
       <div id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-wrap gap-8 px-4 pt-8 pb-16 md:px-12 md:pt-12">
         <section aria-labelledby="res-title" className="flex min-w-0 flex-[999_1_640px] flex-col gap-4">
-          {rec.isPending && <Loading text="Je compare tous les pays pour ton passeport…" />}
+          {rec.isPending && <Waiting />}
           {rec.isError && <Failure error={rec.error} action={<Link to="/">Modifier la recherche</Link>} />}
           {data && (
             <>
@@ -117,7 +118,7 @@ export function Results() {
                 >
                   Vider
                 </button>
-                <Link to={`/comparer?codes=${compare.join(",")}&${qs}`} className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl bg-saffron px-4 font-bold text-ink no-underline hover:text-ink">
+                <Link to={`/comparer?codes=${compare.join(",")}&${qs}`} className="btn btn-sun ml-auto">
                   Comparer
                   <Icon name="arrow" width={2.4} />
                 </Link>
@@ -144,6 +145,29 @@ export function Results() {
   );
 }
 
+/** La forme de la page à venir, dès le clic : on voit que la recherche est partie. */
+function Waiting() {
+  return (
+    <>
+      <Loading text="Je compare tous les pays pour ton passeport…" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} aria-hidden="true" className="panel grid grid-cols-[56px_minmax(0,1fr)] gap-4 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-6 md:p-6">
+          <span className="bone block aspect-[4/3]" />
+          <span className="flex flex-col gap-3">
+            <span className="bone h-7 w-1/2" />
+            <span className="bone h-4 w-4/5" />
+            <span className="bone h-4 w-3/5" />
+            <span className="mt-2 flex gap-3">
+              <span className="bone h-12 w-32" />
+              <span className="bone h-12 w-32" />
+            </span>
+          </span>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function Card(props: { r: Result; rank: number; qs: string; month: string; from: string; currency: string; days: number; compared: boolean; compareFull: boolean; onCompare: () => void }) {
   const { r, rank, qs, month, from, currency, days, compared, compareFull, onCompare } = props;
   const b = r.criteria.budget;
@@ -151,7 +175,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
   // Le nom part avec le lien : la fiche affiche son titre avant même la réponse du serveur.
   const early = { name: r.name, line: `${r.city}, ${num(r.km)} km ${de(from)}, en ${month}` };
   return (
-    <li className="rise grid grid-cols-[56px_minmax(0,1fr)] items-start gap-4 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6">
+    <li className="rise panel grid grid-cols-[56px_minmax(0,1fr)] items-start gap-4 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6">
       <RankedFlag code={r.code} rank={rank} />
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -175,16 +199,13 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
           <Item label="Sécurité" value={r.criteria.safety.label} />
         </dl>
         {r.why && <p className="m-0 hidden max-w-[68ch] text-[15.5px] leading-normal md:block">{r.why}</p>}
-        <div className="flex flex-wrap items-center gap-x-4">
-          <MorphLink to={link} state={early} grow="li" into=".fiche" className="inline-flex min-h-11 items-center gap-2 font-semibold">
-            Voir la fiche
-            <Icon name="next" />
-          </MorphLink>
-          <label className={`inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold ${!compared && compareFull ? "opacity-50" : "cursor-pointer"}`}>
-            <input type="checkbox" checked={compared} disabled={!compared && compareFull} onChange={onCompare} className="size-[18px] accent-ink" />
-            Comparer
-          </label>
-        </div>
+      </div>
+      {/* Sur téléphone, les deux boutons prennent toute la largeur : plus faciles à toucher */}
+      <div className="col-span-2 flex gap-3 md:col-span-1 md:col-start-2">
+        <MorphLink to={link} state={early} grow="li" into=".fiche" className="btn btn-main max-md:flex-1">
+          Voir la fiche
+        </MorphLink>
+        <CompareButton name={r.name} on={compared} full={compareFull} onToggle={onCompare} className="max-md:flex-1" />
       </div>
     </li>
   );

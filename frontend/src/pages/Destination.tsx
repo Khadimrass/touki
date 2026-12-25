@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ClimateChart } from "../components/ClimateChart";
-import { Icon, SwapIcon } from "../components/Icon";
+import { DrawnCheck } from "../components/Buttons";
+import { Icon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
 import { api, type Destination as Dest, type Flights, type VisaCriterion } from "../lib/api";
 import { at, de, longDate, money, num, tripDates } from "../lib/search";
@@ -27,6 +28,7 @@ export default function Destination() {
     mutationFn: (d: Dest) => api.flights({ origin: d.origin.code, destination: d.airport, ...dates, currency: search.currency }),
   });
 
+  const found = Boolean(flights.data?.offers.length);
   const d = q.data;
   return (
     <>
@@ -35,7 +37,7 @@ export default function Destination() {
           <Icon name="back" width={2} />
           Les destinations
         </Link>
-        <Link to={`/comparer?codes=${code}&${qs}`} className="ml-auto inline-flex min-h-11 items-center rounded-xl border-[1.5px] border-ink px-4 font-semibold no-underline">
+        <Link to={`/comparer?codes=${code}&${qs}`} className="btn btn-line ml-auto">
           Comparer
         </Link>
       </Header>
@@ -63,12 +65,13 @@ export default function Destination() {
                   type="button"
                   onClick={() => flights.mutate(d)}
                   disabled={flights.isPending || flights.isSuccess}
-                  className="inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-3 rounded-2xl border-0 bg-ink px-6 text-[17px] font-bold text-white disabled:opacity-70"
+                  className={`btn btn-lg ${found ? "is-done is-new" : "btn-main"}`}
                 >
-                  {flights.isPending ? "Recherche des vols…" : flights.data ? (flights.data.offers.length ? "Vols trouvés, juste en dessous" : "Aucun vol à ces dates") : `Chercher les vols ${de(d.month)}`}
-                  <SwapIcon from="arrow" to="check" on={Boolean(flights.data?.offers.length)} width={2.4} stroke="#F4A300" />
+                  {flights.isPending && <span className="inline-block size-4 animate-spin rounded-full border-2 border-white border-t-transparent motion-reduce:animate-none" aria-hidden="true" />}
+                  {found && <DrawnCheck size={20} />}
+                  {flights.isPending ? "Recherche des vols…" : found ? "Vols trouvés" : flights.data ? "Aucun vol à ces dates" : `Chercher les vols ${de(d.month)}`}
                 </button>
-                <a href={ESCALE} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-[14px] border-[1.5px] border-ink px-4 font-semibold no-underline">
+                <a href={ESCALE} target="_blank" rel="noreferrer" className="btn btn-line">
                   Vérifier les escales avec Escale
                 </a>
                 <p className="m-0 text-center text-[13px] text-soft">
@@ -123,7 +126,7 @@ export default function Destination() {
 
 function Card({ color, title, wide = false, children }: { color: string; title: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <article className={`flex min-w-0 flex-col gap-3 rounded-[20px] border-t-8 bg-card p-6 ${wide ? "md:col-span-2" : ""}`} style={{ borderTopColor: color }}>
+    <article className={`flex min-w-0 flex-col gap-3 panel rounded-[20px] border-t-8 bg-card p-6 ${wide ? "md:col-span-2" : ""}`} style={{ borderTopColor: color, borderTopWidth: 8 }}>
       <h2 className="m-0 text-[15px] font-semibold text-soft">{title}</h2>
       {children}
     </article>
@@ -180,7 +183,7 @@ function FlightList({ f, error }: { f?: Flights; error: unknown }) {
   if (!f) return <Failure error={error} />;
   const hours = (m: number | null) => (m ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : "");
   return (
-    <section aria-labelledby="vols" className="flex flex-col gap-3 rounded-[20px] bg-card p-6">
+    <section aria-labelledby="vols" className="rise panel flex flex-col gap-3 rounded-[20px] bg-card p-6">
       <h2 id="vols" className="m-0 font-display text-[22px] font-bold">
         Vols {f.origin} → {f.destination}, aller-retour
       </h2>
