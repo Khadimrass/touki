@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { SearchChips } from "../components/Chips";
+import { RankedFlag } from "../components/Flag";
 import { Icon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
 import { MorphLink } from "../components/MorphLink";
-import { CRITERIA, Ring } from "../components/Ring";
 import { Rose } from "../components/Rose";
 import { api, type Recommendation, type Result } from "../lib/api";
 import { de, longDate, money, num } from "../lib/search";
@@ -65,7 +65,6 @@ export function Results() {
                 <Empty />
               ) : (
                 <>
-                  <Legend month={month} />
                   <ol className="m-0 flex list-none flex-col gap-4 p-0">
                     {data.results.map((r, i) => (
                       <Card key={r.code} r={r} rank={i + 1} qs={qs} month={month} from={data.origin.city} currency={search.currency} days={search.days} compared={compare.includes(r.code)} compareFull={compare.length >= 3} onCompare={() => toggleCompare(r.code)} />
@@ -145,20 +144,6 @@ export function Results() {
   );
 }
 
-function Legend({ month }: { month: string }) {
-  return (
-    <ul aria-label="Légende des anneaux" className="m-0 flex list-none flex-wrap gap-4 p-0 text-[14px] text-soft">
-      {CRITERIA.map((c) => (
-        <li key={c.key} className="flex items-center gap-2">
-          <span className="h-1.5 w-3.5 rounded-[3px]" style={{ background: c.color }} />
-          {c.key === "weather" ? `Météo ${de(month)}` : c.label}
-        </li>
-      ))}
-      <li>Un quart plein : critère au mieux. Pâle : moyen.</li>
-    </ul>
-  );
-}
-
 function Card(props: { r: Result; rank: number; qs: string; month: string; from: string; currency: string; days: number; compared: boolean; compareFull: boolean; onCompare: () => void }) {
   const { r, rank, qs, month, from, currency, days, compared, compareFull, onCompare } = props;
   const b = r.criteria.budget;
@@ -167,12 +152,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
   const early = { name: r.name, line: `${r.city}, ${num(r.km)} km ${de(from)}, en ${month}` };
   return (
     <li className="rise grid grid-cols-[56px_minmax(0,1fr)] items-start gap-4 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6">
-      <span className="md:hidden">
-        <Ring r={r} rank={rank} size={56} />
-      </span>
-      <span className="hidden md:block">
-        <Ring r={r} rank={rank} />
-      </span>
+      <RankedFlag code={r.code} rank={rank} />
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <MorphLink to={link} state={early} grow="li" into=".fiche" className="font-display text-[21px] font-extrabold no-underline md:text-[26px]">
@@ -186,6 +166,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
           {r.criteria.visa.label}
           {r.criteria.weather.tmax != null ? `, ${r.criteria.weather.label}` : ""}
           {b.onsite != null ? `, ${money(b.onsite, currency)} sur place` : ""}
+          {r.criteria.safety.level ? `, sécurité niveau ${r.criteria.safety.level} sur 4` : ""}
         </p>
         <dl className="m-0 hidden grid-cols-2 gap-x-4 gap-y-3 text-[15px] md:grid">
           <Item label="Visa" value={r.criteria.visa.label} />

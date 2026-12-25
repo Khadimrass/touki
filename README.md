@@ -17,7 +17,7 @@ Les captures viennent du site lancé en local avec les données du 22 décembre 
 ## Ce que fait le site
 
 - **Une phrase de recherche.** « Je pars d'Istanbul en avril pour 7 jours avec 60 000 TRY en tout », plus des envies (la mer, la chaleur, la fraîcheur, pas trop loin).
-- **Cinq destinations classées**, chacune avec un anneau en quatre quarts : un quart par critère, plein quand le critère est au mieux.
+- **Cinq destinations classées**, chacune avec son drapeau, son rang et le détail des quatre critères.
 - **La rose des distances** : chaque destination placée dans sa direction depuis la ville de départ, à sa distance à vol d'oiseau.
 - **La fiche destination** : régime de visa, niveau de sécurité et date de l'avis, maximales des douze mois, budget sur place. Le bouton « Chercher les vols » interroge Google Flights et ajoute le prix du vol au budget.
 - **La comparaison** de trois destinations côte à côte.
@@ -112,3 +112,4 @@ TOUKI aide à choisir, il ne remplace pas l'ambassade. Les régimes de visa chan
 ## Crédits
 
 Logo : [Coupon icônes créées par Magnific – Flaticon](https://www.flaticon.com/fr/icones-gratuites/coupon).
+Drapeaux : [flag-icons](https://github.com/lipis/flag-icons) (licence MIT).
