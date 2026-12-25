@@ -30,7 +30,7 @@ export default function Destination() {
   return (
     <>
       <Header>
-        <Link to={`/resultats?${qs}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold no-underline">
+        <Link to={`/resultats?${qs}`} className="inline-flex min-h-11 items-center gap-2 font-semibold no-underline">
           <Icon name="back" width={2} />
           Les destinations
         </Link>
@@ -38,7 +38,7 @@ export default function Destination() {
           Comparer
         </Link>
       </Header>
-      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-7 px-4 pt-8 pb-16 md:px-12 md:pt-11">
+      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-8 px-4 pt-8 pb-16 md:px-12 md:pt-12">
         {q.isPending && <Loading text="Je rassemble les données du pays…" />}
         {q.isError && <Failure error={q.error} action={<Link to={`/resultats?${qs}`}>Revenir aux destinations</Link>} />}
         {d && (
@@ -51,17 +51,17 @@ export default function Destination() {
                 <h1 className="m-0 font-display text-[52px] leading-[0.95] font-extrabold tracking-[-0.04em] md:text-[80px]">{d.name}</h1>
                 {d.why && <p className="m-0 max-w-[680px] text-[18px] leading-[1.55] md:text-[19px]">{d.why}</p>}
               </div>
-              <div className="flex flex-[1_1_320px] flex-col gap-2.5">
+              <div className="flex flex-[1_1_320px] flex-col gap-3">
                 <button
                   type="button"
                   onClick={() => flights.mutate(d)}
                   disabled={flights.isPending}
-                  className="inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-2.5 rounded-2xl border-0 bg-ink px-[22px] text-[17px] font-bold text-white disabled:opacity-70"
+                  className="inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-3 rounded-2xl border-0 bg-ink px-6 text-[17px] font-bold text-white disabled:opacity-70"
                 >
                   {flights.isPending ? "Recherche des vols…" : `Chercher les vols ${de(d.month)}`}
                   <Icon name="arrow" width={2.4} stroke="#F4A300" />
                 </button>
-                <a href={ESCALE} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-[14px] border-[1.5px] border-ink px-[18px] font-semibold no-underline">
+                <a href={ESCALE} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-[14px] border-[1.5px] border-ink px-4 font-semibold no-underline">
                   Vérifier les escales avec Escale
                 </a>
                 <p className="m-0 text-center text-[13px] text-soft">
@@ -116,7 +116,7 @@ export default function Destination() {
 
 function Card({ color, title, wide = false, children }: { color: string; title: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <article className={`flex min-w-0 flex-col gap-2.5 rounded-[20px] border-t-8 bg-card p-[22px] ${wide ? "md:col-span-2" : ""}`} style={{ borderTopColor: color }}>
+    <article className={`flex min-w-0 flex-col gap-3 rounded-[20px] border-t-8 bg-card p-6 ${wide ? "md:col-span-2" : ""}`} style={{ borderTopColor: color }}>
       <h2 className="m-0 text-[15px] font-semibold text-soft">{title}</h2>
       {children}
     </article>
@@ -135,7 +135,7 @@ function Budget({ d, f, days, budget, currency }: { d: Dest; f?: Flights; days: 
       {b.onsite == null ? (
         <p className="m-0 text-[16px] font-semibold">La Banque mondiale ne publie pas de niveau des prix pour ce pays : le coût sur place est inconnu.</p>
       ) : (
-        <div className="flex flex-wrap items-baseline gap-x-7 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
           <p className="m-0 font-mono text-[26px] font-medium md:text-[30px]">{money(total ?? b.onsite, currency)}</p>
           <p className="m-0 max-w-[640px] text-[15px] leading-normal">
             {total != null ? (
@@ -173,7 +173,7 @@ function FlightList({ f, error }: { f?: Flights; error: unknown }) {
   if (!f) return <Failure error={error} />;
   const hours = (m: number | null) => (m ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : "");
   return (
-    <section aria-labelledby="vols" className="flex flex-col gap-3 rounded-[20px] bg-card p-[22px]">
+    <section aria-labelledby="vols" className="flex flex-col gap-3 rounded-[20px] bg-card p-6">
       <h2 id="vols" className="m-0 font-display text-[22px] font-bold">
         Vols {f.origin} → {f.destination}, aller-retour
       </h2>
@@ -182,7 +182,7 @@ function FlightList({ f, error }: { f?: Flights; error: unknown }) {
       ) : (
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
           {f.offers.slice(0, 3).map((o, i) => (
-            <li key={i} className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-rule pb-2 last:border-0">
+            <li key={i} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-rule pb-2 last:border-0">
               <span className="min-w-[130px] font-mono text-[20px]">{money(o.price, f.currency)}</span>
               <span className="font-semibold">{o.airlines.join(", ")}</span>
               <span className="text-soft">

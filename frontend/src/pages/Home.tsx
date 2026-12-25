@@ -51,15 +51,15 @@ export function Home() {
       <Header nav>
         {o && <PassportPicker value={s.passport} passports={o.passports} onChange={(v) => set("passport", v)} />}
       </Header>
-      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-10 px-5 pt-10 pb-14 md:px-12 md:pt-16">
-        <section aria-labelledby="hero-title" className="flex flex-col gap-7">
+      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-12 px-4 pt-12 pb-16 md:px-12 md:pt-16">
+        <section aria-labelledby="hero-title" className="flex flex-col gap-8">
           <p className="m-0 font-mono text-[15px] text-soft">Où partir quand on n'a pas le passeport le plus puissant du monde</p>
           <h1 id="hero-title" className="m-0 max-w-[900px] font-display text-[44px] leading-[1.02] font-extrabold tracking-[-0.03em] md:text-[64px]">
             Dis-moi quand tu pars, je te dis où aller.
           </h1>
 
-          <form onSubmit={submit} className="flex flex-col gap-7">
-            <div className="flex max-w-[1060px] flex-wrap items-center gap-x-3.5 gap-y-3 text-[24px] leading-[1.3] font-medium md:text-[30px]">
+          <form onSubmit={submit} className="flex flex-col gap-8">
+            <div className="flex max-w-[1060px] flex-wrap items-center gap-x-4 gap-y-3 text-[24px] leading-[1.3] font-medium md:text-[30px]">
               <span>Je pars de</span>
               <select aria-label="Ville de départ" className="pick text-[22px] md:text-[28px]" value={s.origin} disabled={!o} onChange={(e) => {
                 const origin = o?.origins.find((x) => x.code === e.target.value);
@@ -112,7 +112,7 @@ export function Home() {
             </div>
             {!budgetOk && <p className="m-0 font-semibold text-[#8A1C1C]">Indique ton budget total, en chiffres.</p>}
 
-            <fieldset className="m-0 flex flex-wrap items-center gap-2.5 border-0 p-0">
+            <fieldset className="m-0 flex flex-wrap items-center gap-3 border-0 p-0">
               <legend className="float-left mr-2 text-[18px] font-semibold text-soft">J'aime :</legend>
               {(o?.interests ?? []).map((it) => {
                 const on = s.interests.includes(it.code);
@@ -149,8 +149,8 @@ export function Home() {
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center gap-[18px]">
-              <button type="submit" disabled={!o || !budgetOk} className="inline-flex min-h-14 cursor-pointer items-center gap-2.5 rounded-2xl border-0 bg-ink px-[26px] text-[19px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">
+            <div className="flex flex-wrap items-center gap-4">
+              <button type="submit" disabled={!o || !budgetOk} className="inline-flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-0 bg-ink px-6 text-[19px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">
                 Trouver où partir
                 <Icon name="arrow" size={20} stroke="#F4A300" width={2.4} />
               </button>
@@ -163,7 +163,7 @@ export function Home() {
 
         <section aria-label="Les quatre critères" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CRITERIA_CARDS.map((c) => (
-            <div key={c.title} className="flex flex-col gap-2 rounded-[18px] bg-card p-5">
+            <div key={c.title} className="flex flex-col gap-2 rounded-[18px] bg-card p-6">
               <Icon name={c.icon} size={28} stroke="#14213D" />
               <p className="m-0 font-display text-[20px] font-bold">{c.title}</p>
               <p className="m-0 text-[16px] leading-normal font-semibold text-soft">{c.text}</p>

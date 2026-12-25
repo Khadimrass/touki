@@ -34,13 +34,13 @@ export default function Compare() {
   return (
     <>
       <Header nav>
-        <Link to={`/resultats?${qs}`} className="inline-flex min-h-11 items-center gap-1.5 font-semibold no-underline md:ml-auto">
+        <Link to={`/resultats?${qs}`} className="inline-flex min-h-11 items-center gap-2 font-semibold no-underline md:ml-auto">
           <Icon name="back" width={2} />
           Les destinations
         </Link>
       </Header>
-      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-6 px-4 pt-8 pb-16 md:px-12 md:pt-11">
-        <div className="flex flex-col gap-2.5">
+      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-6 px-4 pt-8 pb-16 md:px-12 md:pt-12">
+        <div className="flex flex-col gap-3">
           <h1 className="m-0 font-display text-[36px] font-extrabold tracking-[-0.03em] md:text-[48px]">Côte à côte</h1>
           <p className="m-0 text-[17px] text-soft">
             {codes.length ? `Passeport : ${passport}. Départ ${de(origin)} en ${month}, pour ${search.days} jours.` : "Coche « Comparer » sur deux ou trois destinations dans les résultats."}
@@ -58,11 +58,11 @@ export default function Compare() {
             <table className="w-full min-w-[640px] border-separate border-spacing-0">
               <thead>
                 <tr>
-                  <th scope="col" className="w-[22%] border-b-2 border-ink px-5 py-[18px] text-left text-[15px] font-semibold text-soft">
+                  <th scope="col" className="w-[22%] border-b-2 border-ink px-6 py-4 text-left text-[15px] font-semibold text-soft">
                     Critère
                   </th>
                   {ready.map((d) => (
-                    <th key={d.code} scope="col" className="border-b-2 border-ink px-5 py-[18px] text-left font-display text-[22px] font-extrabold md:text-[26px]">
+                    <th key={d.code} scope="col" className="border-b-2 border-ink px-6 py-4 text-left font-display text-[22px] font-extrabold md:text-[26px]">
                       <Link to={`/destination/${d.code}?${qs}`} className="no-underline">
                         {d.name}
                       </Link>
@@ -73,11 +73,11 @@ export default function Compare() {
               <tbody>
                 {rows.map(([label, get, mono]) => (
                   <tr key={label} className="[&:last-child>*]:border-0">
-                    <th scope="row" className="border-b border-rule px-5 py-4 text-left text-[15px] font-semibold text-soft">
+                    <th scope="row" className="border-b border-rule px-6 py-4 text-left text-[15px] font-semibold text-soft">
                       {label}
                     </th>
                     {ready.map((d) => (
-                      <td key={d.code} className={`border-b border-rule px-5 py-4 text-[17px] font-semibold ${mono ? "font-mono font-medium" : ""}`}>
+                      <td key={d.code} className={`border-b border-rule px-6 py-4 text-[17px] font-semibold ${mono ? "font-mono font-medium" : ""}`}>
                         {get(d)}
                       </td>
                     ))}

@@ -3,13 +3,13 @@ import { Brand } from "./Brand";
 
 export function Header({ children, nav = false }: { children?: React.ReactNode; nav?: boolean }) {
   const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-[10px] px-3.5 py-2.5 font-semibold no-underline ${isActive ? "bg-ink text-white hover:text-white" : "hover:bg-card"}`;
+    `rounded-[10px] px-4 py-3 font-semibold no-underline ${isActive ? "bg-ink text-white hover:text-white" : "hover:bg-card"}`;
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4 md:px-12 md:py-[22px]">
+      <div className="mx-auto flex max-w-[1344px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 md:px-12 md:py-6">
         <Brand />
         {nav && (
-          <nav aria-label="Navigation" className="flex gap-1.5 md:ml-4">
+          <nav aria-label="Navigation" className="flex gap-2 md:ml-4">
             <NavLink to="/" end className={link}>
               Explorer
             </NavLink>
@@ -30,7 +30,7 @@ export function Header({ children, nav = false }: { children?: React.ReactNode; 
 export function Footer() {
   return (
     <footer className="mt-auto border-t border-line">
-      <div className="mx-auto flex max-w-[1344px] flex-wrap gap-x-6 gap-y-2 px-5 py-6 text-[14px] text-soft md:px-12">
+      <div className="mx-auto flex max-w-[1344px] flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-[14px] text-soft md:px-12">
         <p className="m-0">
           Visas : Passport Index. Sécurité : Département d'État des États-Unis. Prix : Banque mondiale. Météo : Open-Meteo.{" "}
           <NavLink to="/sources">Sources et méthode</NavLink>

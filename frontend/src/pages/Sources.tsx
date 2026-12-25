@@ -16,7 +16,7 @@ export default function Sources() {
   return (
     <>
       <Header nav />
-      <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-1 flex-col gap-8 px-5 pt-10 pb-16 md:px-12">
+      <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-1 flex-col gap-8 px-4 pt-12 pb-16 md:px-12">
         <div className="flex flex-col gap-3">
           <h1 className="m-0 font-display text-[40px] font-extrabold tracking-[-0.03em] md:text-[52px]">Sources et méthode</h1>
           <p className="m-0 text-[18px] leading-relaxed">
@@ -28,7 +28,7 @@ export default function Sources() {
         {q.data && (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {Object.entries(q.data.sources).map(([key, s]) => (
-              <li key={key} className="flex flex-col gap-1.5 rounded-[18px] bg-card p-5">
+              <li key={key} className="flex flex-col gap-2 rounded-[18px] bg-card p-6">
                 <a href={s.url} target="_blank" rel="noreferrer" className="font-display text-[19px] font-bold">
                   {s.title}
                 </a>
@@ -40,7 +40,7 @@ export default function Sources() {
         )}
         <section className="flex flex-col gap-3 text-[16px] leading-relaxed">
           <h2 className="m-0 font-display text-[26px] font-extrabold">Les règles de notation</h2>
-          <ul className="m-0 flex flex-col gap-2 pl-5">
+          <ul className="m-0 flex flex-col gap-2 pl-6">
             <li>Visa : sans visa 1 ; autorisation en ligne 0,9 ; visa à l'arrivée 0,85 ; e-visa 0,75 ; ambassade 0,2 (écarté sauf demande).</li>
             <li>Sécurité : niveau 1 vaut 1 ; niveau 2, 0,7 ; niveau 3, 0,3 ; niveau 4 écarté ; sans avis, 0,5.</li>
             <li>

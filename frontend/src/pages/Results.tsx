@@ -34,7 +34,7 @@ export function Results() {
       <Header>
         <SearchChips s={search} options={options.data} />
       </Header>
-      <div id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-wrap gap-8 px-4 pt-8 pb-14 md:px-12 md:pt-10">
+      <div id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-wrap gap-8 px-4 pt-8 pb-16 md:px-12 md:pt-12">
         <section aria-labelledby="res-title" className="flex min-w-0 flex-[999_1_640px] flex-col gap-4">
           {rec.isPending && <Loading text="Je compare tous les pays pour ton passeport…" />}
           {rec.isError && <Failure error={rec.error} action={<Link to="/">Modifier la recherche</Link>} />}
@@ -51,7 +51,7 @@ export function Results() {
               ) : (
                 <>
                   <Legend month={month} />
-                  <ol className="m-0 flex list-none flex-col gap-3.5 p-0">
+                  <ol className="m-0 flex list-none flex-col gap-4 p-0">
                     {data.results.map((r, i) => (
                       <Card key={r.code} r={r} rank={i + 1} qs={qs} month={month} from={data.origin.city} currency={search.currency} days={search.days} compared={compare.includes(r.code)} compareFull={compare.length >= 3} onCompare={() => toggleCompare(r.code)} />
                     ))}
@@ -64,7 +64,7 @@ export function Results() {
         </section>
 
         {data && data.results.length > 0 && (
-          <aside aria-labelledby="rose-title" className="flex flex-[1_1_420px] flex-col gap-3.5 self-start rounded-3xl bg-ink p-5 text-white md:p-[26px]">
+          <aside aria-labelledby="rose-title" className="flex flex-[1_1_420px] flex-col gap-4 self-start rounded-3xl bg-ink p-6 text-white md:p-6">
             <div className="flex items-center gap-3">
               <Icon name="globe" size={22} stroke="#F4A300" width={2} />
               <h2 id="rose-title" className="m-0 font-display text-[22px] font-bold">
@@ -74,7 +74,7 @@ export function Results() {
                 {showRose ? "Masquer" : "Afficher"}
               </button>
             </div>
-            <div className={`${showRose ? "flex" : "hidden"} flex-col gap-3.5 md:flex`}>
+            <div className={`${showRose ? "flex" : "hidden"} flex-col gap-4 md:flex`}>
               <p className="m-0 text-[15px] leading-normal text-night-text">
                 Chaque destination est placée dans sa direction depuis {data.origin.city}, à sa distance à vol d'oiseau.
               </p>
@@ -106,7 +106,7 @@ function Legend({ month }: { month: string }) {
   return (
     <ul aria-label="Légende des anneaux" className="m-0 flex list-none flex-wrap gap-4 p-0 text-[14px] text-soft">
       {CRITERIA.map((c) => (
-        <li key={c.key} className="flex items-center gap-1.5">
+        <li key={c.key} className="flex items-center gap-2">
           <span className="h-1.5 w-3.5 rounded-[3px]" style={{ background: c.color }} />
           {c.key === "weather" ? `Météo ${de(month)}` : c.label}
         </li>
@@ -121,7 +121,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
   const b = r.criteria.budget;
   const link = `/destination/${r.code}?${qs}`;
   return (
-    <li className="rise grid grid-cols-[56px_minmax(0,1fr)] items-start gap-3.5 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-5 md:px-[22px] md:py-5">
+    <li className="rise grid grid-cols-[56px_minmax(0,1fr)] items-start gap-4 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6">
       <span className="md:hidden">
         <Ring r={r} rank={rank} size={56} />
       </span>
@@ -129,7 +129,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
         <Ring r={r} rank={rank} />
       </span>
       <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <Link to={link} className="font-display text-[21px] font-extrabold no-underline md:text-[26px]">
             {r.name}
           </Link>
@@ -142,7 +142,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
           {r.criteria.weather.tmax != null ? `, ${r.criteria.weather.label}` : ""}
           {b.onsite != null ? `, ${money(b.onsite, currency)} sur place` : ""}
         </p>
-        <dl className="m-0 hidden grid-cols-2 gap-x-5 gap-y-2.5 text-[15px] md:grid">
+        <dl className="m-0 hidden grid-cols-2 gap-x-4 gap-y-3 text-[15px] md:grid">
           <Item label="Visa" value={r.criteria.visa.label} />
           <Item label={`Sur place, ${days} jours`} value={b.onsite != null ? `${money(b.onsite, currency)}` : b.label} mono={b.onsite != null} />
           <Item label={`Météo ${de(month)}`} value={r.criteria.weather.label} />
@@ -150,7 +150,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
         </dl>
         {r.why && <p className="m-0 hidden max-w-[68ch] text-[15.5px] leading-normal md:block">{r.why}</p>}
         <div className="flex flex-wrap items-center gap-x-4">
-          <Link to={link} className="inline-flex min-h-11 items-center gap-1.5 font-semibold">
+          <Link to={link} className="inline-flex min-h-11 items-center gap-2 font-semibold">
             Voir la fiche
             <Icon name="next" />
           </Link>
