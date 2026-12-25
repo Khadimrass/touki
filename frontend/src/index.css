@@ -192,20 +192,203 @@
   }
 }
 
-/* Les listes déroulantes de la phrase de recherche */
-.pick {
-  font-weight: 700;
-  color: var(--color-ink);
-  background: var(--color-card);
-  border: 2px solid var(--color-ink);
-  border-radius: 14px;
-  padding: 4px 12px;
-  min-height: 52px;
+/* ----------------------- Phrase de recherche et menus ----------------------- */
+
+/* Une touche dans la phrase : elle s'enfonce, et sa flèche se retourne quand le menu est ouvert */
+.key {
+  display: inline-flex;
   max-width: 100%;
-  field-sizing: content;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  border: 1.5px solid rgb(20 33 61 / 0.14);
+  border-radius: 14px;
+  background: var(--color-card);
+  padding: 4px 14px;
+  color: var(--color-ink);
+  font-weight: 700;
+  box-shadow:
+    0 2px 0 rgb(20 33 61 / 0.14),
+    0 8px 18px -12px rgb(20 33 61 / 0.35);
+  cursor: pointer;
+  transition:
+    border-color 160ms,
+    box-shadow 160ms,
+    transform 120ms;
 }
-.pick.month {
-  background: var(--color-saffron);
+.key:hover,
+.key:focus-within {
+  border-color: var(--color-ink);
+}
+button.key:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgb(20 33 61 / 0.14);
+}
+.key.is-open {
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 4px rgb(254 255 248 / 0.45);
+}
+.key.is-wrong {
+  border-color: #8a1c1c;
+}
+.chevron {
+  flex: none;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.is-open > .chevron {
+  transform: rotate(180deg);
+}
+
+/* La valeur choisie remplace l'ancienne en passant du flou au net */
+.fresh {
+  animation: fresh 220ms ease-out;
+}
+@keyframes fresh {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(5px);
+  }
+}
+
+/* Une chose à la fois : le reste de la page s'assombrit et se floute */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgb(20 33 61 / 0.42);
+  backdrop-filter: blur(4px);
+  animation: veil 180ms ease-out;
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  display: flex;
+  width: 340px;
+  max-height: 372px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgb(20 33 61 / 0.1);
+  border-radius: 16px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 1.3;
+  box-shadow: 0 24px 60px -16px rgb(20 33 61 / 0.55);
+  transform-origin: 40px 0;
+  animation: menu 200ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+/* Hauteur fixe quand on peut chercher : le champ ne bouge pas pendant la saisie */
+.menu.is-long {
+  height: 372px;
+}
+.menu.is-short {
+  width: 260px;
+}
+.menu.is-right {
+  right: 0;
+  left: auto;
+  transform-origin: calc(100% - 40px) 0;
+}
+.menu.is-up {
+  top: auto;
+  bottom: calc(100% + 10px);
+  transform-origin: 40px 100%;
+}
+.veil.is-leaving,
+.menu.is-leaving {
+  opacity: 0;
+  transition: opacity 140ms;
+  pointer-events: none;
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes menu {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(-6px);
+  }
+}
+
+/* La surbrillance saute d'un choix à l'autre sans glisser : on s'en sert trop souvent pour l'animer */
+.option {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.option[data-active="true"] {
+  background: #e6ebf4;
+}
+.option.is-cell {
+  justify-content: center;
+}
+.option.is-cell[aria-selected="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
+.option.is-picked {
+  background: #ffd88a;
+}
+.option.is-picked .drawn path {
+  stroke-dasharray: 1;
+  animation: draw 160ms ease-out both;
+}
+.option[data-group] {
+  position: relative;
+  margin-top: 28px;
+}
+.option[data-group]::before {
+  content: attr(data-group);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 12px;
+  color: var(--color-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Sur téléphone, le menu monte du bas de l'écran, à portée du pouce */
+@media (max-width: 767px) {
+  .menu,
+  .menu.is-right,
+  .menu.is-up,
+  .menu.is-long,
+  .menu.is-short {
+    position: fixed;
+    inset: auto 0 var(--keyboard, 0px);
+    width: auto;
+    max-height: calc(var(--room, 100dvh) * 0.72);
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .menu.is-long {
+    height: calc(var(--room, 100dvh) * 0.72);
+  }
+  .menu.is-leaving {
+    transform: translateY(24px);
+    transition:
+      opacity 140ms,
+      transform 140ms;
+  }
+  .option {
+    min-height: 50px;
+    font-size: 17px;
+  }
+}
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -282,6 +465,10 @@
   .bar-in,
   .pop,
   .bone,
+  .fresh,
+  .veil,
+  .menu,
+  .option.is-picked .drawn path,
   .btn.is-new,
   .btn.is-new::after,
   .btn.is-new .drawn path {
@@ -290,7 +477,9 @@
   .btn.is-new::after {
     display: none;
   }
-  .btn {
+  .btn,
+  .key,
+  .chevron {
     transition: none;
   }
 }

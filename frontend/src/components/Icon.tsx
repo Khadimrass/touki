@@ -40,6 +40,13 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M12 3v18M3 12h18" />
     </>
   ),
+  down: <path d="M6 9l6 6 6-6" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </>
+  ),
   close: <path d="M6 6l12 12M18 6L6 18" />,
   check: <path d="M5 12.5l4.5 4.5L19 7" />,
 };

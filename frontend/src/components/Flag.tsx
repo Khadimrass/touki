@@ -3,6 +3,11 @@ const FILES = import.meta.glob<string>("/node_modules/flag-icons/flags/4x3/??.sv
 
 export const flagUrl = (code: string): string | undefined => FILES[`/node_modules/flag-icons/flags/4x3/${code.toLowerCase()}.svg`];
 
+/** Petit drapeau devant un nom de pays ou de ville. */
+export function MiniFlag({ code }: { code: string }) {
+  return <img src={flagUrl(code)} alt="" width={24} height={18} loading="lazy" className="block h-[18px] w-6 flex-none rounded-[4px] border border-line bg-white object-cover" />;
+}
+
 /** Le drapeau du pays et son rang dans le classement. Le nom est écrit à côté : l'image n'est pas lue deux fois. */
 export function RankedFlag({ code, rank }: { code: string; rank: number }) {
   return (

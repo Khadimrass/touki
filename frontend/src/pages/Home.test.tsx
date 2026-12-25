@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Home } from "./Home";
@@ -47,12 +47,16 @@ afterEach(() => vi.unstubAllGlobals());
 it("envoie la recherche dans l'adresse des résultats", async () => {
   setup();
   const user = userEvent.setup();
-  await screen.findByRole("option", { name: "Dakar (Sénégal)" });
-  await user.selectOptions(screen.getByLabelText("Ville de départ"), "DSS");
-  await user.selectOptions(screen.getByLabelText("Mois"), "4");
+  await waitFor(() => expect(screen.getByText(/2 pays comparés/)).toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: "Ville de départ : Istanbul (Turquie)" }));
+  await user.keyboard("sene{Enter}"); // on peut chercher par pays, sans accent
+  expect(screen.getByRole("button", { name: "Ville de départ : Dakar (Sénégal)" })).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: /^Mois/ }));
+  await user.click(screen.getByRole("option", { name: "avril" }));
   await user.clear(screen.getByLabelText("Budget total"));
   await user.type(screen.getByLabelText("Budget total"), "900");
-  await user.selectOptions(screen.getByLabelText("Monnaie"), "EUR");
+  await user.click(screen.getByRole("button", { name: /^Monnaie/ }));
+  await user.click(screen.getByRole("option", { name: /EUR/ }));
   await user.click(screen.getByLabelText("La mer"));
   await user.click(screen.getByRole("button", { name: /Trouver où partir/ }));
   const url = new URL(`http://x${screen.getByTestId("where").textContent}`);
@@ -72,7 +76,6 @@ it("garde la chaleur et la fraîcheur exclusives", async () => {
 it("refuse un budget vide", async () => {
   setup();
   const user = userEvent.setup();
-  await screen.findByRole("option", { name: "Istanbul (Turquie)" });
   await user.clear(screen.getByLabelText("Budget total"));
   expect(screen.getByRole("button", { name: /Trouver où partir/ })).toBeDisabled();
   expect(screen.getByText(/Indique ton budget total/)).toBeInTheDocument();
@@ -88,8 +91,8 @@ it("montre toute la recherche avant la réponse du serveur", () => {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  expect(screen.getByLabelText("Ville de départ")).toHaveDisplayValue("Istanbul (Turquie)");
-  expect(screen.getByLabelText("Mois")).not.toHaveDisplayValue("…");
+  expect(screen.getByRole("button", { name: "Ville de départ : Istanbul (Turquie)" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /^Mois : [a-zûé]+$/ })).toBeInTheDocument();
   expect(screen.getByText("Passeport : Sénégal")).toBeInTheDocument();
   expect(screen.getByLabelText("La mer")).toBeInTheDocument();
 });
@@ -106,6 +109,17 @@ it("retrouve les listes de la visite précédente", () => {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  expect(screen.getByLabelText("Ville de départ")).toHaveDisplayValue("Dakar (Sénégal)");
+  expect(screen.getByRole("button", { name: "Ville de départ : Dakar (Sénégal)" })).toBeInTheDocument();
   expect(screen.getByText("Passeport : Turquie")).toBeInTheDocument();
+});
+
+it("remplace le budget d'un seul geste, puis le remet en forme", async () => {
+  setup();
+  const user = userEvent.setup();
+  const budget = screen.getByLabelText<HTMLInputElement>("Budget total");
+  expect(budget.value.replace(/\s/g, " ")).toBe("60 000");
+  await user.click(budget);
+  await user.keyboard("1250000");
+  await user.tab();
+  expect(budget.value.replace(/\s/g, " ")).toBe("1 250 000");
 });

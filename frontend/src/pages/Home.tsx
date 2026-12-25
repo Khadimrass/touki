@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Pill, Segmented } from "../components/Buttons";
+import { MiniFlag } from "../components/Flag";
 import { Icon } from "../components/Icon";
 import { Header } from "../components/Layout";
+import { Menu } from "../components/Menu";
 import { PassportPicker } from "../components/PassportPicker";
-import { type Search, toParams } from "../lib/search";
+import { num, type Search, toParams } from "../lib/search";
 import { loadSearch, saveSearch } from "../lib/storage";
 import { useOptions } from "../lib/useOptions";
 
 const DAYS = [3, 5, 7, 10, 14, 21, 30];
+
+const MONEY: Record<string, string> = { TRY: "livre turque", EUR: "euro", USD: "dollar américain", XOF: "franc CFA", MAD: "dirham marocain", GBP: "livre sterling", CHF: "franc suisse", MGA: "ariary malgache" };
 
 const STYLES = [
   ["petit_budget", "petit budget"],
@@ -26,11 +30,23 @@ export function Home() {
   const navigate = useNavigate();
   const { options: o, loaded, failed } = useOptions();
   const [s, setS] = useState<Search>(loadSearch);
-  const [budgetText, setBudgetText] = useState(String(s.budget));
+  const [budgetText, setBudgetText] = useState(num(s.budget));
   const set = <K extends keyof Search>(k: K, v: Search[K]) => setS((prev) => ({ ...prev, [k]: v }));
 
   const budget = Number(budgetText.replace(/\s/g, "").replace(",", "."));
   const budgetOk = Number.isFinite(budget) && budget > 0;
+
+  const size = "text-[22px] md:text-[28px]";
+  const days = [...new Set([...DAYS, s.days])].sort((a, b) => a - b);
+  const cities = useMemo(() => o.origins.map((x) => ({ value: x.code, label: x.city, detail: x.country, keywords: x.code, icon: <MiniFlag code={x.country_code} /> })), [o.origins]);
+  // Moins de choix d'abord : la ville actuelle, celle du passeport et deux grands départs. Les autres suivent.
+  const home = o.origins.find((x) => x.country_code === s.passport)?.code;
+  const shortcuts = useMemo(() => (cities.length < 10 ? [] : [...new Set([s.origin, home, "CDG", "CMN"])].filter((x): x is string => Boolean(x))), [cities.length, s.origin, home]);
+
+  function leaveFrom(code: string) {
+    const origin = o.origins.find((x) => x.code === code);
+    setS((prev) => ({ ...prev, origin: code, residence: origin?.country_code ?? prev.residence }));
+  }
 
   function toggle(code: string) {
     setS((prev) => {
@@ -65,48 +81,24 @@ export function Home() {
           <form onSubmit={submit} className="flex flex-col gap-8">
             <div className="flex max-w-[1060px] flex-wrap items-center gap-x-4 gap-y-3 text-[24px] leading-[1.3] font-medium md:text-[30px]">
               <span>Je pars de</span>
-              <select aria-label="Ville de départ" className="pick text-[22px] md:text-[28px]" value={s.origin} onChange={(e) => {
-                const origin = o.origins.find((x) => x.code === e.target.value);
-                setS((prev) => ({ ...prev, origin: e.target.value, residence: origin?.country_code ?? prev.residence }));
-              }}>
-                {!o.origins.some((x) => x.code === s.origin) && <option value={s.origin}>{s.origin}</option>}
-                {o.origins.map((x) => (
-                  <option key={x.code} value={x.code}>
-                    {x.city} ({x.country})
-                  </option>
-                ))}
-              </select>
+              <Menu label="Ville de départ" value={s.origin} choices={cities} shortcuts={shortcuts} onChange={leaveFrom} search="Chercher une ville ou un pays" className={size} />
               <span>en</span>
-              <select aria-label="Mois" className="pick month text-[22px] md:text-[28px]" value={s.month} onChange={(e) => set("month", Number(e.target.value))}>
-                {o.months.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+              <Menu label="Mois" value={s.month} choices={o.months.map((m, i) => ({ value: i + 1, label: m }))} columns={3} onChange={(v) => set("month", v)} className={size} />
               <span>pour</span>
-              <select aria-label="Durée" className="pick text-[22px] md:text-[28px]" value={s.days} onChange={(e) => set("days", Number(e.target.value))}>
-                {[...new Set([...DAYS, s.days])].sort((a, b) => a - b).map((d) => (
-                  <option key={d} value={d}>
-                    {d} jours
-                  </option>
-                ))}
-              </select>
+              <Menu label="Durée" value={s.days} choices={days.map((d) => ({ value: d, label: `${d} jours` }))} onChange={(v) => set("days", v)} className={size} />
               <span>avec</span>
-              <span className="inline-flex items-stretch gap-2">
+              <span className="inline-flex max-w-full items-stretch gap-2">
                 <input
                   aria-label="Budget total"
                   inputMode="decimal"
                   value={budgetText}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={() => budgetOk && setBudgetText(num(budget))}
                   onChange={(e) => setBudgetText(e.target.value)}
                   aria-invalid={!budgetOk}
-                  className="pick w-[150px] text-[22px] md:w-[170px] md:text-[28px]"
+                  className={`key w-[132px] cursor-text outline-none md:w-[164px] ${budgetOk ? "" : "is-wrong"} ${size}`}
                 />
-                <select aria-label="Monnaie" className="pick text-[22px] md:text-[28px]" value={s.currency} onChange={(e) => set("currency", e.target.value)}>
-                  {o.currencies.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
+                <Menu label="Monnaie" value={s.currency} choices={o.currencies.map((c) => ({ value: c, label: c, detail: MONEY[c] }))} onChange={(v) => set("currency", v)} className={size} />
               </span>
               <span>en tout.</span>
             </div>
