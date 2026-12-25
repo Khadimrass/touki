@@ -1,7 +1,7 @@
 import type { Climate } from "../lib/api";
+import { at, MONTHS } from "../lib/search";
 
 const LABELS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-const FULL = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
 /** Maximales moyennes des douze mois, le mois choisi en safran. */
 export function ClimateChart({ climate, month, city }: { climate: Climate; month: number; city: string }) {
@@ -11,7 +11,7 @@ export function ClimateChart({ climate, month, city }: { climate: Climate; month
   const hi = Math.max(30, ...known);
   const scale = 110 / (hi - lo);
   const zero = 140 + lo * scale;
-  const label = `Maximales moyennes à ${city} par mois : ${temps.map((t, i) => `${FULL[i]} ${t === null ? "inconnue" : Math.round(t)}`).join(", ")} degrés.`;
+  const label = `Maximales moyennes ${at(city)} par mois : ${temps.map((t, i) => `${MONTHS[i]} ${t === null ? "inconnue" : Math.round(t)}`).join(", ")} degrés.`;
   return (
     <svg role="img" aria-label={label} width="1036" height="172" viewBox="0 0 1036 172" className="h-auto max-w-full">
       <g fontFamily="DM Mono, monospace" fontSize="13" textAnchor="middle">

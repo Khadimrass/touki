@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
-from . import engine, explain, flights, store
+from . import engine, explain, flights, names, store
 from .rates import convert, eur_rates
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -135,9 +135,7 @@ def health():
 @app.get("/api/options")
 def options():
     cs = store.countries()
-    passports = sorted(
-        ({"code": p, "name": cs[p]["name_fr"] if p in cs else p} for p in store.visas()), key=lambda x: explain_fold(x["name"])
-    )
+    passports = sorted(({"code": p, "name": names.passport(p, cs)} for p in store.visas()), key=lambda x: explain_fold(x["name"]))
     origins = sorted(
         ({"code": c["airport"]["code"], "city": c["city"], "country": c["name_fr"], "country_code": c["code"]} for c in cs.values()),
         key=lambda x: explain_fold(x["city"]),

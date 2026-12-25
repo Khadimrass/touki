@@ -10,11 +10,12 @@ import { Rose } from "../components/Rose";
 import { api, type Recommendation, type Result } from "../lib/api";
 import { de, longDate, money, num } from "../lib/search";
 import { loadCompare, saveCompare } from "../lib/storage";
+import { useOptions } from "../lib/useOptions";
 import { countWord, useSearch } from "../lib/useSearch";
 
 export function Results() {
   const { search, qs } = useSearch();
-  const options = useQuery({ queryKey: ["options"], queryFn: api.options, staleTime: Infinity });
+  const { options } = useOptions();
   const rec = useQuery({ queryKey: ["recommend", qs], queryFn: () => api.recommend(search) });
   const [compare, setCompare] = useState<string[]>(loadCompare);
   const [cleared, setCleared] = useState<string[] | null>(null);
@@ -40,13 +41,13 @@ export function Results() {
     keep(compare.includes(code) ? compare.filter((c) => c !== code) : compare.length < 3 ? [...compare, code] : compare);
   }
 
-  const month = options.data?.months[search.month - 1] ?? "";
+  const month = options.months[search.month - 1] ?? "";
   const data = rec.data;
 
   return (
     <>
       <Header>
-        <SearchChips s={search} options={options.data} />
+        <SearchChips s={search} options={options} />
       </Header>
       <div id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-wrap gap-8 px-4 pt-8 pb-16 md:px-12 md:pt-12">
         <section aria-labelledby="res-title" className="flex min-w-0 flex-[999_1_640px] flex-col gap-4">

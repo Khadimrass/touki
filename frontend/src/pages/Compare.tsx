@@ -1,9 +1,10 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
 import { api, type Destination } from "../lib/api";
 import { de, money, num } from "../lib/search";
+import { useOptions } from "../lib/useOptions";
 import { useSearch } from "../lib/useSearch";
 
 export default function Compare() {
@@ -14,20 +15,20 @@ export default function Compare() {
     .map((c) => c.trim().toUpperCase())
     .filter((c) => c.length === 2)
     .slice(0, 3);
-  const options = useQuery({ queryKey: ["options"], queryFn: api.options, staleTime: Infinity });
+  const { options } = useOptions();
   const qs2 = useQueries({ queries: codes.map((code) => ({ queryKey: ["destination", code, qs], queryFn: () => api.destination(code, search) })) });
   const ready = qs2.filter((q) => q.data).map((q) => q.data as Destination);
   const failed = qs2.find((q) => q.isError);
-  const passport = options.data?.passports.find((p) => p.code === search.passport)?.name ?? search.passport;
-  const origin = options.data?.origins.find((o) => o.code === search.origin)?.city ?? search.origin;
-  const month = options.data?.months[search.month - 1] ?? "";
+  const passport = options.passports.find((p) => p.code === search.passport)?.name;
+  const origin = ready[0]?.origin.city ?? options.origins.find((o) => o.code === search.origin)?.city;
+  const month = options.months[search.month - 1] ?? "";
 
   const rows: [string, (d: Destination) => string, boolean?][] = [
     ["Visa", (d) => d.criteria.visa.label],
     ["Sécurité", (d) => (d.criteria.safety.level ? `Niveau ${d.criteria.safety.level} sur 4` : "Pas d'avis")],
     [`Maximale ${de(month)}`, (d) => (d.criteria.weather.tmax != null ? `${Math.round(d.criteria.weather.tmax)} °C` : "Inconnue")],
     [`Pluie ${de(month)}`, (d) => (d.criteria.weather.wet_days != null ? `${num(d.criteria.weather.precip ?? 0)} mm, ${String(d.criteria.weather.wet_days).replace(".", ",")} jours` : "Inconnue")],
-    [`Distance ${de(origin)}`, (d) => `${num(d.km)} km`, true],
+    [origin ? `Distance ${de(origin)}` : "Distance", (d) => `${num(d.km)} km`, true],
     [`Sur place, ${search.days} jours`, (d) => (d.criteria.budget.onsite != null ? money(d.criteria.budget.onsite, search.currency) : "Inconnu"), true],
   ];
 
@@ -43,7 +44,7 @@ export default function Compare() {
         <div className="flex flex-col gap-3">
           <h1 className="masked m-0 font-display text-[36px] font-extrabold tracking-[-0.03em] md:text-[48px]">Côte à côte</h1>
           <p className="m-0 text-[17px] text-soft">
-            {codes.length ? `Passeport : ${passport}. Départ ${de(origin)} en ${month}, pour ${search.days} jours.` : "Coche « Comparer » sur deux ou trois destinations dans les résultats."}
+            {codes.length ? [passport && `Passeport : ${passport}.`, `Départ ${origin ? `${de(origin)} ` : ""}en ${month}, pour ${search.days} jours.`].filter(Boolean).join(" ") : "Coche « Comparer » sur deux ou trois destinations dans les résultats."}
           </p>
         </div>
         {codes.length === 0 && (

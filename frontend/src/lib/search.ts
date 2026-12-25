@@ -13,6 +13,8 @@ export type Search = {
   limit: number;
 };
 
+export const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
 export function defaultSearch(today = new Date()): Search {
   return {
     passport: "SN",
@@ -103,4 +105,11 @@ const DIRECTIONS = ["au nord", "au nord-est", "à l'est", "au sud-est", "au sud"
 export const direction = (bearing: number) => DIRECTIONS[Math.round((((bearing % 360) + 360) % 360) / 45) % 8];
 
 /** « de Istanbul » devient « d'Istanbul ». */
-export const de = (place: string) => (/^[aeiouyhâéèêîïôûAEIOUYHÂÉÈÊÎÏÔÛ]/.test(place) ? `d'${place}` : `de ${place}`);
+export const de = (place: string) => {
+  if (place.startsWith("Le ")) return `du ${place.slice(3)}`; // du Caire
+  const elides = /^[aeiouyhâéèêîïôû]/i.test(place) && !/^y[aeiou]/i.test(place); // d'Athènes, mais de Yaoundé
+  return elides ? `d'${place}` : `de ${place}`;
+};
+
+/** « à Dakar », « au Caire » */
+export const at = (place: string) => (place.startsWith("Le ") ? `au ${place.slice(3)}` : `à ${place}`);

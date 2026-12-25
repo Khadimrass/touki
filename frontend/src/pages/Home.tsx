@@ -1,12 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "../components/Icon";
 import { Header } from "../components/Layout";
 import { PassportPicker } from "../components/PassportPicker";
-import { api } from "../lib/api";
 import { type Search, toParams } from "../lib/search";
 import { loadSearch, saveSearch } from "../lib/storage";
+import { useOptions } from "../lib/useOptions";
 
 const DAYS = [3, 5, 7, 10, 14, 21, 30];
 
@@ -19,12 +18,11 @@ const CRITERIA_CARDS = [
 
 export function Home() {
   const navigate = useNavigate();
-  const options = useQuery({ queryKey: ["options"], queryFn: api.options, staleTime: Infinity });
+  const { options: o, loaded, failed } = useOptions();
   const [s, setS] = useState<Search>(loadSearch);
   const [budgetText, setBudgetText] = useState(String(s.budget));
   const set = <K extends keyof Search>(k: K, v: Search[K]) => setS((prev) => ({ ...prev, [k]: v }));
 
-  const o = options.data;
   const budget = Number(budgetText.replace(/\s/g, "").replace(",", "."));
   const budgetOk = Number.isFinite(budget) && budget > 0;
 
@@ -49,7 +47,7 @@ export function Home() {
   return (
     <>
       <Header nav>
-        {o && <PassportPicker value={s.passport} passports={o.passports} onChange={(v) => set("passport", v)} />}
+        <PassportPicker value={s.passport} passports={o.passports} onChange={(v) => set("passport", v)} />
       </Header>
       <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-12 px-4 pt-12 pb-16 md:px-12 md:pt-16">
         <section aria-labelledby="hero-title" className="flex flex-col gap-8">
@@ -61,28 +59,24 @@ export function Home() {
           <form onSubmit={submit} className="flex flex-col gap-8">
             <div className="flex max-w-[1060px] flex-wrap items-center gap-x-4 gap-y-3 text-[24px] leading-[1.3] font-medium md:text-[30px]">
               <span>Je pars de</span>
-              <select aria-label="Ville de départ" className="pick text-[22px] md:text-[28px]" value={s.origin} disabled={!o} onChange={(e) => {
-                const origin = o?.origins.find((x) => x.code === e.target.value);
+              <select aria-label="Ville de départ" className="pick text-[22px] md:text-[28px]" value={s.origin} onChange={(e) => {
+                const origin = o.origins.find((x) => x.code === e.target.value);
                 setS((prev) => ({ ...prev, origin: e.target.value, residence: origin?.country_code ?? prev.residence }));
               }}>
-                {o ? (
-                  o.origins.map((x) => (
-                    <option key={x.code} value={x.code}>
-                      {x.city} ({x.country})
-                    </option>
-                  ))
-                ) : (
-                  <option value={s.origin}>{s.origin}</option>
-                )}
+                {!o.origins.some((x) => x.code === s.origin) && <option value={s.origin}>{s.origin}</option>}
+                {o.origins.map((x) => (
+                  <option key={x.code} value={x.code}>
+                    {x.city} ({x.country})
+                  </option>
+                ))}
               </select>
               <span>en</span>
               <select aria-label="Mois" className="pick month text-[22px] md:text-[28px]" value={s.month} onChange={(e) => set("month", Number(e.target.value))}>
-                {(o?.months ?? []).map((m, i) => (
+                {o.months.map((m, i) => (
                   <option key={m} value={i + 1}>
                     {m}
                   </option>
                 ))}
-                {!o && <option value={s.month}>…</option>}
               </select>
               <span>pour</span>
               <select aria-label="Durée" className="pick text-[22px] md:text-[28px]" value={s.days} onChange={(e) => set("days", Number(e.target.value))}>
@@ -103,7 +97,7 @@ export function Home() {
                   className="pick w-[150px] text-[22px] md:w-[170px] md:text-[28px]"
                 />
                 <select aria-label="Monnaie" className="pick text-[22px] md:text-[28px]" value={s.currency} onChange={(e) => set("currency", e.target.value)}>
-                  {(o?.currencies ?? [s.currency]).map((c) => (
+                  {o.currencies.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
@@ -114,7 +108,7 @@ export function Home() {
 
             <fieldset className="m-0 flex flex-wrap items-center gap-3 border-0 p-0">
               <legend className="float-left mr-2 text-[18px] font-semibold text-soft">J'aime :</legend>
-              {(o?.interests ?? []).map((it) => {
+              {o.interests.map((it) => {
                 const on = s.interests.includes(it.code);
                 return (
                   <label
@@ -150,12 +144,12 @@ export function Home() {
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <button type="submit" disabled={!o || !budgetOk} className="inline-flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-0 bg-ink px-6 text-[19px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={failed || !budgetOk} className="inline-flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-0 bg-ink px-6 text-[19px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-60">
                 Trouver où partir
                 <Icon name="arrow" size={20} stroke="#F4A300" width={2.4} />
               </button>
               <span className="text-[15px] text-soft">
-                {o ? `${o.origins.length} pays comparés pour ton passeport, sans inscription.` : options.isError ? "Le serveur ne répond pas. Réessaie dans un instant." : "Chargement des pays…"}
+                {failed ? "Le serveur ne répond pas. Réessaie dans un instant." : `${loaded ? o.origins.length : "Tous les"} pays comparés pour ton passeport, sans inscription.`}
               </span>
             </div>
           </form>

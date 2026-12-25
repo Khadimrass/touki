@@ -45,8 +45,12 @@ describe("rose des distances", () => {
 
 describe("élision", () => {
   it("écrit d'Istanbul et de Dakar", async () => {
-    const { de } = await import("./search");
+    const { at, de } = await import("./search");
     expect(de("Istanbul")).toBe("d'Istanbul");
     expect(de("Dakar")).toBe("de Dakar");
+    expect(de("Le Caire")).toBe("du Caire");
+    expect(de("La Havane")).toBe("de La Havane");
+    expect(de("Yaoundé")).toBe("de Yaoundé");
+    expect([at("Dakar"), at("Le Caire")]).toEqual(["à Dakar", "au Caire"]);
   });
 });

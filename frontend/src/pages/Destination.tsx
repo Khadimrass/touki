@@ -4,7 +4,7 @@ import { ClimateChart } from "../components/ClimateChart";
 import { Icon, SwapIcon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
 import { api, type Destination as Dest, type Flights, type VisaCriterion } from "../lib/api";
-import { de, longDate, money, num, tripDates } from "../lib/search";
+import { at, de, longDate, money, num, tripDates } from "../lib/search";
 import { useSearch } from "../lib/useSearch";
 
 const ESCALE = "https://escale-yyz2.onrender.com/";
@@ -96,7 +96,7 @@ export default function Destination() {
                   Département d'État des États-Unis{d.criteria.safety.date ? `, avis du ${longDate(d.criteria.safety.date)}` : ""}
                 </Source>
               </Card>
-              <Card color="#F4A300" title={`Météo à ${d.city}`} wide>
+              <Card color="#F4A300" title={`Météo ${at(d.city)}`} wide>
                 {d.climate && d.criteria.weather.tmax != null ? (
                   <>
                     <Big>

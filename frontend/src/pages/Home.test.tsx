@@ -77,3 +77,35 @@ it("refuse un budget vide", async () => {
   expect(screen.getByRole("button", { name: /Trouver où partir/ })).toBeDisabled();
   expect(screen.getByText(/Indique ton budget total/)).toBeInTheDocument();
 });
+
+it("montre toute la recherche avant la réponse du serveur", () => {
+  localStorage.clear();
+  vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {}))); // le serveur ne répond pas encore
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByLabelText("Ville de départ")).toHaveDisplayValue("Istanbul (Turquie)");
+  expect(screen.getByLabelText("Mois")).not.toHaveDisplayValue("…");
+  expect(screen.getByText("Passeport : Sénégal")).toBeInTheDocument();
+  expect(screen.getByLabelText("La mer")).toBeInTheDocument();
+});
+
+it("retrouve les listes de la visite précédente", () => {
+  localStorage.clear();
+  localStorage.setItem("touki:options", JSON.stringify(OPTIONS));
+  localStorage.setItem("touki:search", JSON.stringify({ origin: "DSS", passport: "TR" }));
+  vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(screen.getByLabelText("Ville de départ")).toHaveDisplayValue("Dakar (Sénégal)");
+  expect(screen.getByText("Passeport : Turquie")).toBeInTheDocument();
+});

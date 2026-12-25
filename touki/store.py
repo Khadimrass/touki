@@ -7,6 +7,8 @@ import math
 from functools import lru_cache
 from pathlib import Path
 
+from .names import in_french
+
 DATA = Path(__file__).resolve().parent / "data"
 
 
@@ -17,7 +19,7 @@ def _read(name: str, default):
 
 @lru_cache(maxsize=1)
 def countries() -> dict[str, dict]:
-    return {c["code"]: c for c in _read("countries.json", [])}
+    return {c["code"]: in_french(c) for c in _read("countries.json", [])}
 
 
 @lru_cache(maxsize=1)
