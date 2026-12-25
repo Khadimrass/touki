@@ -40,7 +40,7 @@ export function CompareButton({ name, on, full, onToggle, className = "" }: { na
 export function Pill({ label, on, onChange }: { label: string; on: boolean; onChange: () => void }) {
   return (
     <label
-      className={`relative inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] px-4 text-[16px] font-semibold transition-[background-color,border-color,color,transform] duration-150 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-saffron active:scale-[0.97] ${
+      className={`relative inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] px-5.25 py-2 text-[16px] font-semibold transition-[background-color,border-color,color,transform] duration-150 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-saffron active:scale-[0.97] ${
         on ? "border-ink bg-ink text-white" : "border-transparent bg-card hover:border-ink"
       }`}
     >
@@ -58,13 +58,13 @@ export function Pill({ label, on, onChange }: { label: string; on: boolean; onCh
 /** Un choix parmi deux ou trois, d'un seul geste. */
 export function Segmented<T extends string>({ name, legend, value, options, onChange }: { name: string; legend: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
-    <fieldset className="m-0 flex flex-wrap items-center gap-3 border-0 p-0">
-      <legend className="float-left mr-1 font-semibold text-soft">{legend}</legend>
-      <div className="flex rounded-xl bg-card p-1">
+    <fieldset className="m-0 flex flex-wrap items-center gap-3.25 border-0 p-0">
+      <legend className="float-left mr-1.25 font-semibold text-soft">{legend}</legend>
+      <div className="flex rounded-xl bg-card p-1.25">
         {options.map(([v, label]) => (
           <label
             key={v}
-            className={`relative inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 font-semibold transition-colors duration-150 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-saffron ${
+            className={`relative inline-flex min-h-10 cursor-pointer items-center rounded-lg px-5.25 font-semibold transition-colors duration-150 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-saffron ${
               value === v ? "bg-ink text-white" : "text-soft hover:text-ink"
             }`}
           >

@@ -50,13 +50,13 @@ export function Results() {
       <Header>
         <SearchChips s={search} options={options} />
       </Header>
-      <div id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-wrap gap-8 px-4 pt-8 pb-16 md:px-12 md:pt-12">
-        <section aria-labelledby="res-title" className="flex min-w-0 flex-[999_1_640px] flex-col gap-4">
+      <div id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-wrap gap-8.5 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-13.75">
+        <section aria-labelledby="res-title" className="flex min-w-0 flex-[999_1_640px] flex-col gap-3.25">
           {rec.isPending && <Waiting />}
           {rec.isError && <Failure error={rec.error} action={<Link to="/">Modifier la recherche</Link>} />}
           {data && (
             <>
-              <div className="flex flex-wrap items-baseline gap-3">
+              <div className="flex flex-wrap items-baseline gap-3.25">
                 <h1 id="res-title" className="m-0 font-display text-[28px] leading-[1.1] font-extrabold tracking-[-0.02em] md:text-[40px]">
                   {data.results.length ? `${countWord(data.results.length)} qui te ${data.results.length > 1 ? "vont" : "va"} en ${data.month}` : `Rien ne passe tous les filtres en ${data.month}`}
                 </h1>
@@ -66,7 +66,7 @@ export function Results() {
                 <Empty />
               ) : (
                 <>
-                  <ol className="m-0 flex list-none flex-col gap-4 p-0">
+                  <ol className="m-0 flex list-none flex-col gap-3.25 p-0">
                     {data.results.map((r, i) => (
                       <Card key={r.code} r={r} rank={i + 1} qs={qs} month={month} from={data.origin.city} currency={search.currency} days={search.days} compared={compare.includes(r.code)} compareFull={compare.length >= 3} onCompare={() => toggleCompare(r.code)} />
                     ))}
@@ -79,8 +79,8 @@ export function Results() {
         </section>
 
         {data && data.results.length > 0 && (
-          <aside aria-labelledby="rose-title" className="flex flex-[1_1_420px] flex-col gap-4 self-start rounded-3xl bg-ink p-6 text-white md:p-6">
-            <div className="flex items-center gap-3">
+          <aside aria-labelledby="rose-title" className="flex flex-[1_1_420px] flex-col gap-3.25 self-start rounded-3xl bg-ink p-5.25 text-white md:p-5.25">
+            <div className="flex items-center gap-3.25">
               <Icon name="globe" size={22} stroke="#F4A300" width={2} />
               <h2 id="rose-title" className="m-0 font-display text-[22px] font-bold">
                 Rose des distances
@@ -89,7 +89,7 @@ export function Results() {
                 {showRose ? "Masquer" : "Afficher"}
               </button>
             </div>
-            <div className={`${showRose ? "flex" : "hidden"} flex-col gap-4 md:flex`}>
+            <div className={`${showRose ? "flex" : "hidden"} flex-col gap-3.25 md:flex`}>
               <p className="m-0 text-[15px] leading-normal text-night-text">
                 Chaque destination est placée dans sa direction depuis {data.origin.city}, à sa distance à vol d'oiseau.
               </p>
@@ -101,7 +101,7 @@ export function Results() {
       </div>
       <div role="status" className="contents">
         {(compare.length > 0 || cleared) && (
-          <div className="bar-in sticky bottom-4 z-10 mx-auto mb-4 flex w-[min(560px,calc(100%-2rem))] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-lg">
+          <div className="bar-in sticky bottom-4 z-10 mx-auto mb-3.25 flex w-[min(560px,calc(100%-2rem))] items-center gap-3.25 rounded-2xl bg-ink px-5.25 py-3.25 text-white shadow-lg">
             {compare.length > 0 ? (
               <>
                 <span key={compare.length} className="pop flex size-7 flex-none items-center justify-center rounded-full bg-saffron font-bold text-ink">
@@ -151,13 +151,13 @@ function Waiting() {
     <>
       <Loading text="Je compare tous les pays pour ton passeport…" />
       {[0, 1, 2].map((i) => (
-        <div key={i} aria-hidden="true" className="panel grid grid-cols-[56px_minmax(0,1fr)] gap-4 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-6 md:p-6">
+        <div key={i} aria-hidden="true" className="panel grid grid-cols-[56px_minmax(0,1fr)] gap-3.25 rounded-[20px] bg-card p-5.25 md:grid-cols-[84px_minmax(0,1fr)] md:gap-5.25 md:p-5.25">
           <span className="bone block aspect-[4/3]" />
-          <span className="flex flex-col gap-3">
+          <span className="flex flex-col gap-3.25">
             <span className="bone h-7 w-1/2" />
             <span className="bone h-4 w-4/5" />
             <span className="bone h-4 w-3/5" />
-            <span className="mt-2 flex gap-3">
+            <span className="mt-2 flex gap-3.25">
               <span className="bone h-12 w-32" />
               <span className="bone h-12 w-32" />
             </span>
@@ -175,10 +175,10 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
   // Le nom part avec le lien : la fiche affiche son titre avant même la réponse du serveur.
   const early = { name: r.name, line: `${r.city}, ${num(r.km)} km ${de(from)}, en ${month}` };
   return (
-    <li className="rise panel grid grid-cols-[56px_minmax(0,1fr)] items-start gap-4 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6">
+    <li className="rise panel grid grid-cols-[56px_minmax(0,1fr)] items-start gap-3.25 rounded-[20px] bg-card p-5.25 md:grid-cols-[84px_minmax(0,1fr)] md:gap-5.25 md:px-5.25 md:py-5.25">
       <RankedFlag code={r.code} rank={rank} />
-      <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="flex min-w-0 flex-col gap-3.25">
+        <div className="flex flex-wrap items-baseline gap-x-3.25 gap-y-1.25">
           <MorphLink to={link} state={early} grow="li" into=".fiche" className="font-display text-[21px] font-extrabold no-underline md:text-[26px]">
             {r.name}
           </MorphLink>
@@ -192,7 +192,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
           {b.onsite != null ? `, ${money(b.onsite, currency)} sur place` : ""}
           {r.criteria.safety.level ? `, sécurité niveau ${r.criteria.safety.level} sur 4` : ""}
         </p>
-        <dl className="m-0 hidden grid-cols-2 gap-x-4 gap-y-3 text-[15px] md:grid">
+        <dl className="m-0 hidden grid-cols-2 gap-x-3.25 gap-y-3.25 text-[15px] md:grid">
           <Item label="Visa" value={r.criteria.visa.label} />
           <Item label={`Sur place, ${days} jours`} value={b.onsite != null ? `${money(b.onsite, currency)}` : b.label} mono={b.onsite != null} />
           <Item label={`Météo ${de(month)}`} value={r.criteria.weather.label} />
@@ -201,7 +201,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
         {r.why && <p className="m-0 hidden max-w-[68ch] text-[15.5px] leading-normal md:block">{r.why}</p>}
       </div>
       {/* Sur téléphone, les deux boutons prennent toute la largeur : plus faciles à toucher */}
-      <div className="col-span-2 flex gap-3 md:col-span-1 md:col-start-2">
+      <div className="col-span-2 flex gap-3.25 md:col-span-1 md:col-start-2">
         <MorphLink to={link} state={early} grow="li" into=".fiche" className="btn btn-main max-md:flex-1">
           Voir la fiche
         </MorphLink>
@@ -236,7 +236,7 @@ function Notes({ data }: { data: Recommendation }) {
 
 function Empty() {
   return (
-    <div className="flex flex-col gap-2 rounded-[20px] bg-card p-6 text-[16px] leading-normal">
+    <div className="flex flex-col gap-2 rounded-[20px] bg-card p-5.25 text-[16px] leading-normal">
       <p className="m-0">Aucune destination ne réunit à la fois un visa accessible, un niveau de sécurité inférieur à 4 et tes envies.</p>
       <p className="m-0">
         Essaie sans « La mer », ou coche « Montrer aussi les pays avec visa d'ambassade ». <Link to="/">Modifier la recherche</Link>

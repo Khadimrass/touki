@@ -8,7 +8,7 @@ export function SearchChips({ s, options }: { s: Search; options: Options }) {
   const city = options.origins.find((o) => o.code === s.origin)?.city;
   const month = options.months[s.month - 1] ?? "";
   const interests = s.interests.map((i) => options.interests.find((x) => x.code === i)?.label.toLowerCase() ?? i).join(", ");
-  const chip = "rounded-full bg-card px-3 py-2";
+  const chip = "rounded-full bg-card px-3.25 py-2";
   return (
     <>
       <p className="order-last m-0 w-full text-[14px] font-semibold text-soft md:hidden">
@@ -16,7 +16,7 @@ export function SearchChips({ s, options }: { s: Search; options: Options }) {
       </p>
       <p className="m-0 hidden flex-wrap gap-2 text-[15px] font-semibold md:ml-2 md:flex">
         {city && <span className={chip}>{city}</span>}
-        {month && <span className="rounded-full bg-saffron px-3 py-2">{month}</span>}
+        {month && <span className="rounded-full bg-saffron px-3.25 py-2">{month}</span>}
         <span className={chip}>{s.days} jours</span>
         <span className={`${chip} font-mono font-medium`}>
           {num(s.budget)} {s.currency}
@@ -26,7 +26,7 @@ export function SearchChips({ s, options }: { s: Search; options: Options }) {
       <Link
         to="/"
         aria-label="Modifier la recherche"
-        className="btn btn-line ml-auto max-md:px-3"
+        className="btn btn-line ml-auto max-md:px-3.25"
       >
         <Icon name="sliders" />
         <span className="hidden md:inline">Modifier</span>

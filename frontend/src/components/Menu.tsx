@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DrawnCheck } from "./Buttons";
 import { Icon } from "./Icon";
 
@@ -24,6 +24,9 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").to
 const media = (q: string) => typeof matchMedia === "function" && matchMedia(q).matches;
 const LEAVE = 140;
 
+/** Au-delà de la limite, le menu résiste comme un élastique. */
+export const rubber = (d: number, room = 55) => (d * room) / (d + room);
+
 /** Les choix qui correspondent à la saisie : ceux qui commencent par elle d'abord. */
 export function filterChoices<T>(choices: Choice<T>[], query: string): Choice<T>[] {
   const q = fold(query.trim());
@@ -48,6 +51,7 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
   const list = useRef<HTMLUListElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const pulled = useRef<number | null>(null);
   const [state, setState] = useState<"closed" | "open" | "leaving">("closed");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -114,6 +118,28 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
     };
   }, [state]);
 
+  // Téléphone : on tire le menu par son titre. Vers le bas il suit le doigt, vers le haut il résiste.
+  function pull(e: PointerEvent) {
+    const m = menu.current;
+    if (!m || (e.target as Element).closest("button")) return;
+    if (e.type === "pointerdown") {
+      pulled.current = e.clientY;
+      m.classList.remove("is-back");
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    } else if (pulled.current !== null) {
+      const d = e.clientY - pulled.current;
+      if (e.type === "pointermove") m.style.setProperty("--pull", `${d > 0 ? d : -rubber(-d)}px`);
+      else {
+        pulled.current = null;
+        if (e.type === "pointerup" && d > 89) close();
+        else {
+          m.classList.add("is-back");
+          m.style.setProperty("--pull", "0px");
+        }
+      }
+    }
+  }
+
   function move(to: number) {
     const i = Math.min(rows.length - 1, Math.max(0, to));
     setActive(i);
@@ -153,7 +179,7 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
         }}
         className={`key ${state === "open" ? "is-open" : ""} ${className}`}
       >
-        <span key={String(value)} className="fresh inline-flex min-w-0 items-center gap-2.5">
+        <span key={String(value)} className="fresh inline-flex min-w-0 items-center gap-2">
           {children ?? (
             <>
               {current?.icon}
@@ -170,14 +196,14 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
         <>
           <span aria-hidden="true" className={`veil ${state === "leaving" ? "is-leaving" : ""}`} onClick={() => close()} />
           <div ref={menu} onKeyDown={onKey} className={`menu ${search ? "is-long" : columns === 3 ? "" : "is-short"} ${place.up ? "is-up" : ""} ${place.right ? "is-right" : ""} ${state === "leaving" ? "is-leaving" : ""}`}>
-            <div className="flex items-center justify-between py-2 pr-2 pl-5 md:hidden">
+            <div className="grip flex items-center justify-between pt-3.25 pr-2 pb-1.25 pl-5.25 md:hidden" onPointerDown={pull} onPointerMove={pull} onPointerUp={pull} onPointerCancel={pull}>
               <span className="text-[18px] font-bold">{label}</span>
               <button type="button" aria-label="Fermer" onClick={() => close()} className="flex size-12 items-center justify-center rounded-xl border-0 bg-transparent">
                 <Icon name="close" size={22} width={2.2} />
               </button>
             </div>
             {search && (
-              <div className="flex items-center gap-2 border-b border-rule px-4 max-md:border-t">
+              <div className="flex items-center gap-2 border-b border-rule px-5.25 max-md:border-t">
                 <Icon name="search" size={18} width={2} stroke="#33405e" />
                 <input
                   ref={field}
@@ -205,9 +231,9 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
               aria-label={label}
               tabIndex={-1}
               aria-activedescendant={rows[active] ? row(active) : undefined}
-              className={`m-0 list-none relative flex-1 overflow-y-auto overscroll-contain p-2 outline-none ${columns === 3 ? "grid grid-cols-3 content-start gap-1" : "flex flex-col"}`}
+              className={`m-0 list-none relative flex-1 overflow-y-auto overscroll-contain p-2 outline-none ${columns === 3 ? "grid grid-cols-3 content-start gap-1.25" : "flex flex-col"}`}
             >
-              {rows.length === 0 && <li className="px-3 py-4 text-[16px] text-soft">Rien ne correspond à « {query} ».</li>}
+              {rows.length === 0 && <li className="px-3.25 py-3.25 text-[16px] text-soft">Rien ne correspond à « {query} ».</li>}
               {rows.map((c, i) => {
                 const first = quick.length > 0 && (i === 0 ? "Raccourcis" : i === quick.length ? "Toute la liste" : null);
                 const chosen = picked === null ? c.value === value && (quick.length === 0 || i < quick.length || !quick.some((x) => x.value === value)) : picked === i;

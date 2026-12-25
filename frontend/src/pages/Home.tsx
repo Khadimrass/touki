@@ -71,15 +71,15 @@ export function Home() {
       <Header nav>
         <PassportPicker value={s.passport} passports={o.passports} onChange={(v) => set("passport", v)} />
       </Header>
-      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-12 px-4 pt-12 pb-16 md:px-12 md:pt-16">
-        <section aria-labelledby="hero-title" className="flex flex-col gap-8">
+      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-13.75 px-5.25 pt-13.75 pb-13.75 md:px-13.75 md:pt-13.75">
+        <section aria-labelledby="hero-title" className="flex flex-col gap-8.5">
           <p className="m-0 font-mono text-[15px] text-soft">Où partir quand on n'a pas le passeport le plus puissant du monde</p>
           <h1 id="hero-title" className="masked m-0 max-w-[900px] font-display text-[44px] leading-[1.02] font-extrabold tracking-[-0.03em] md:text-[64px]">
             Dis-moi quand tu pars, je te dis où aller.
           </h1>
 
-          <form onSubmit={submit} className="flex flex-col gap-8">
-            <div className="flex max-w-[1060px] flex-wrap items-center gap-x-4 gap-y-3 text-[24px] leading-[1.3] font-medium md:text-[30px]">
+          <form onSubmit={submit} className="flex flex-col gap-8.5">
+            <div className="flex max-w-[1060px] flex-wrap items-center gap-x-3.25 gap-y-3.25 text-[24px] leading-[1.3] font-medium md:text-[30px]">
               <span>Je pars de</span>
               <Menu label="Ville de départ" value={s.origin} choices={cities} shortcuts={shortcuts} onChange={leaveFrom} search="Chercher une ville ou un pays" className={size} />
               <span>en</span>
@@ -104,19 +104,19 @@ export function Home() {
             </div>
             {!budgetOk && <p className="m-0 font-semibold text-[#8A1C1C]">Indique ton budget total, en chiffres.</p>}
 
-            <fieldset className="m-0 flex flex-wrap items-center gap-3 border-0 p-0">
+            <fieldset className="m-0 flex flex-wrap items-center gap-3.25 border-0 p-0">
               <legend className="float-left mr-2 text-[18px] font-semibold text-soft">J'aime :</legend>
               {o.interests.map((it) => (
                 <Pill key={it.code} label={it.label} on={s.interests.includes(it.code)} onChange={() => toggle(it.code)} />
               ))}
             </fieldset>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-3 text-[16px]">
+            <div className="flex flex-wrap gap-x-5.25 gap-y-3.25 text-[16px]">
               <Segmented name="style" legend="Je voyage" value={s.style} options={STYLES} onChange={(v) => set("style", v)} />
               <Pill label="Montrer aussi les pays avec visa d'ambassade" on={s.include_embassy_visa} onChange={() => set("include_embassy_visa", !s.include_embassy_visa)} />
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3.25">
               <button type="submit" disabled={failed || !budgetOk} className="btn btn-main btn-lg max-sm:w-full">
                 Trouver où partir
                 <Icon name="arrow" size={20} stroke="#F4A300" width={2.4} />
@@ -128,9 +128,9 @@ export function Home() {
           </form>
         </section>
 
-        <section aria-label="Les quatre critères" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section aria-label="Les quatre critères" className="grid grid-cols-1 gap-3.25 sm:grid-cols-2 lg:grid-cols-4">
           {CRITERIA_CARDS.map((c) => (
-            <div key={c.title} className="flex flex-col gap-2 panel rounded-[18px] bg-card p-6">
+            <div key={c.title} className="flex flex-col gap-2 panel rounded-[18px] bg-card p-5.25">
               <Icon name={c.icon} size={28} stroke="#14213D" />
               <p className="m-0 font-display text-[20px] font-bold">{c.title}</p>
               <p className="m-0 text-[16px] leading-normal font-semibold text-soft">{c.text}</p>
