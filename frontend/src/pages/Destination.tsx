@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { ClimateChart } from "../components/ClimateChart";
-import { Icon } from "../components/Icon";
+import { Icon, SwapIcon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
 import { api, type Destination as Dest, type Flights, type VisaCriterion } from "../lib/api";
 import { de, longDate, money, num, tripDates } from "../lib/search";
@@ -20,6 +20,7 @@ const VISA_TEXT: Record<VisaCriterion["kind"], string> = {
 export default function Destination() {
   const { code = "" } = useParams();
   const { search, qs } = useSearch();
+  const early = useLocation().state as { name: string; line: string } | null;
   const q = useQuery({ queryKey: ["destination", code, qs], queryFn: () => api.destination(code, search) });
   const dates = tripDates(search.month, search.days);
   const flights = useMutation({
@@ -39,11 +40,17 @@ export default function Destination() {
         </Link>
       </Header>
       <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-8 px-4 pt-8 pb-16 md:px-12 md:pt-12">
+        {q.isPending && early && (
+          <section className="fiche flex flex-col gap-3">
+            <p className="m-0 font-mono text-[15px] text-soft">{early.line}</p>
+            <h1 className="m-0 font-display text-[52px] leading-[0.95] font-extrabold tracking-[-0.04em] md:text-[80px]">{early.name}</h1>
+          </section>
+        )}
         {q.isPending && <Loading text="Je rassemble les données du pays…" />}
         {q.isError && <Failure error={q.error} action={<Link to={`/resultats?${qs}`}>Revenir aux destinations</Link>} />}
         {d && (
           <>
-            <section className="flex flex-wrap items-end gap-8">
+            <section className="fiche flex flex-wrap items-end gap-8">
               <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
                 <p className="m-0 font-mono text-[15px] text-soft">
                   {d.city}, {num(d.km)} km {de(d.origin.city)}, en {d.month}
@@ -55,11 +62,11 @@ export default function Destination() {
                 <button
                   type="button"
                   onClick={() => flights.mutate(d)}
-                  disabled={flights.isPending}
+                  disabled={flights.isPending || flights.isSuccess}
                   className="inline-flex min-h-[54px] cursor-pointer items-center justify-center gap-3 rounded-2xl border-0 bg-ink px-6 text-[17px] font-bold text-white disabled:opacity-70"
                 >
-                  {flights.isPending ? "Recherche des vols…" : `Chercher les vols ${de(d.month)}`}
-                  <Icon name="arrow" width={2.4} stroke="#F4A300" />
+                  {flights.isPending ? "Recherche des vols…" : flights.data ? (flights.data.offers.length ? "Vols trouvés, juste en dessous" : "Aucun vol à ces dates") : `Chercher les vols ${de(d.month)}`}
+                  <SwapIcon from="arrow" to="check" on={Boolean(flights.data?.offers.length)} width={2.4} stroke="#F4A300" />
                 </button>
                 <a href={ESCALE} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-[14px] border-[1.5px] border-ink px-4 font-semibold no-underline">
                   Vérifier les escales avec Escale

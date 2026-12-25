@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { SearchChips } from "../components/Chips";
 import { Icon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
+import { MorphLink } from "../components/MorphLink";
 import { CRITERIA, Ring } from "../components/Ring";
 import { Rose } from "../components/Rose";
 import { api, type Recommendation, type Result } from "../lib/api";
@@ -16,14 +17,27 @@ export function Results() {
   const options = useQuery({ queryKey: ["options"], queryFn: api.options, staleTime: Infinity });
   const rec = useQuery({ queryKey: ["recommend", qs], queryFn: () => api.recommend(search) });
   const [compare, setCompare] = useState<string[]>(loadCompare);
+  const [cleared, setCleared] = useState<string[] | null>(null);
   const [showRose, setShowRose] = useState(false);
 
+  const keep = (codes: string[]) => {
+    saveCompare(codes);
+    setCompare(codes);
+  };
+
+  // « Liste vidée » reste affiché le temps de pouvoir annuler.
+  useEffect(() => {
+    if (!cleared) return;
+    const timer = setTimeout(() => setCleared(null), 7000);
+    return () => clearTimeout(timer);
+  }, [cleared]);
+
+  // La fiche est chargée d'avance : elle s'ouvre sans attendre.
+  useEffect(() => void import("./Destination"), []);
+
   function toggleCompare(code: string) {
-    setCompare((prev) => {
-      const next = prev.includes(code) ? prev.filter((c) => c !== code) : prev.length < 3 ? [...prev, code] : prev;
-      saveCompare(next);
-      return next;
-    });
+    setCleared(null);
+    keep(compare.includes(code) ? compare.filter((c) => c !== code) : compare.length < 3 ? [...compare, code] : compare);
   }
 
   const month = options.data?.months[search.month - 1] ?? "";
@@ -84,20 +98,48 @@ export function Results() {
           </aside>
         )}
       </div>
-      {compare.length > 0 && (
-        <div className="sticky bottom-4 z-10 mx-auto mb-4 flex w-[min(560px,calc(100%-2rem))] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-lg">
-          <span className="text-[15px]">
-            {compare.length} sur 3 à comparer
-          </span>
-          <button type="button" onClick={() => (saveCompare([]), setCompare([]))} className="min-h-11 cursor-pointer border-0 bg-transparent text-[15px] text-night-text underline">
-            Vider
-          </button>
-          <Link to={`/comparer?codes=${compare.join(",")}&${qs}`} className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl bg-saffron px-4 font-bold text-ink no-underline hover:text-ink">
-            Comparer
-            <Icon name="arrow" width={2.4} />
-          </Link>
-        </div>
-      )}
+      <div role="status" className="contents">
+        {(compare.length > 0 || cleared) && (
+          <div className="bar-in sticky bottom-4 z-10 mx-auto mb-4 flex w-[min(560px,calc(100%-2rem))] items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-white shadow-lg">
+            {compare.length > 0 ? (
+              <>
+                <span key={compare.length} className="pop flex size-7 flex-none items-center justify-center rounded-full bg-saffron font-bold text-ink">
+                  {compare.length}
+                </span>
+                <span className="text-[15px]">sur 3 à comparer</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCleared(compare);
+                    keep([]);
+                  }}
+                  className="min-h-11 cursor-pointer border-0 bg-transparent px-2 text-[15px] text-night-text underline"
+                >
+                  Vider
+                </button>
+                <Link to={`/comparer?codes=${compare.join(",")}&${qs}`} className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl bg-saffron px-4 font-bold text-ink no-underline hover:text-ink">
+                  Comparer
+                  <Icon name="arrow" width={2.4} />
+                </Link>
+              </>
+            ) : (
+              <>
+                <span className="text-[15px]">Liste vidée</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    keep(cleared ?? []);
+                    setCleared(null);
+                  }}
+                  className="ml-auto min-h-11 cursor-pointer border-0 bg-transparent px-2 font-bold text-saffron"
+                >
+                  Annuler
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </>
   );
 }
@@ -120,6 +162,8 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
   const { r, rank, qs, month, from, currency, days, compared, compareFull, onCompare } = props;
   const b = r.criteria.budget;
   const link = `/destination/${r.code}?${qs}`;
+  // Le nom part avec le lien : la fiche affiche son titre avant même la réponse du serveur.
+  const early = { name: r.name, line: `${r.city}, ${num(r.km)} km ${de(from)}, en ${month}` };
   return (
     <li className="rise grid grid-cols-[56px_minmax(0,1fr)] items-start gap-4 rounded-[20px] bg-card p-4 md:grid-cols-[84px_minmax(0,1fr)] md:gap-6 md:px-6 md:py-6">
       <span className="md:hidden">
@@ -130,9 +174,9 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
       </span>
       <div className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <Link to={link} className="font-display text-[21px] font-extrabold no-underline md:text-[26px]">
+          <MorphLink to={link} state={early} grow="li" into=".fiche" className="font-display text-[21px] font-extrabold no-underline md:text-[26px]">
             {r.name}
-          </Link>
+          </MorphLink>
           <span className="text-[15px] text-soft md:text-[16px]">
             {r.city}, {num(r.km)} km {de(from)}
           </span>
@@ -150,10 +194,10 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
         </dl>
         {r.why && <p className="m-0 hidden max-w-[68ch] text-[15.5px] leading-normal md:block">{r.why}</p>}
         <div className="flex flex-wrap items-center gap-x-4">
-          <Link to={link} className="inline-flex min-h-11 items-center gap-2 font-semibold">
+          <MorphLink to={link} state={early} grow="li" into=".fiche" className="inline-flex min-h-11 items-center gap-2 font-semibold">
             Voir la fiche
             <Icon name="next" />
-          </Link>
+          </MorphLink>
           <label className={`inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold ${!compared && compareFull ? "opacity-50" : "cursor-pointer"}`}>
             <input type="checkbox" checked={compared} disabled={!compared && compareFull} onChange={onCompare} className="size-[18px] accent-ink" />
             Comparer

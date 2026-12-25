@@ -41,6 +41,7 @@ const PATHS: Record<string, React.ReactNode> = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7" />,
 };
 
 export function Icon({ name, size = 18, stroke = "currentColor", width = 1.8 }: { name: keyof typeof PATHS; size?: number; stroke?: string; width?: number }) {
@@ -48,5 +49,17 @@ export function Icon({ name, size = 18, stroke = "currentColor", width = 1.8 }: 
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
       {PATHS[name]}
     </svg>
+  );
+}
+
+type IconProps = Parameters<typeof Icon>[0];
+
+/** Deux icônes superposées : l'une se fond dans l'autre quand `on` change. */
+export function SwapIcon({ from, to, on, ...rest }: Omit<IconProps, "name"> & { from: IconProps["name"]; to: IconProps["name"]; on: boolean }) {
+  return (
+    <span className={`swap ${on ? "is-on" : ""}`}>
+      <Icon name={from} {...rest} />
+      <Icon name={to} {...rest} />
+    </span>
   );
 }

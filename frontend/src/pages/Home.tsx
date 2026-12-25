@@ -54,7 +54,7 @@ export function Home() {
       <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-12 px-4 pt-12 pb-16 md:px-12 md:pt-16">
         <section aria-labelledby="hero-title" className="flex flex-col gap-8">
           <p className="m-0 font-mono text-[15px] text-soft">Où partir quand on n'a pas le passeport le plus puissant du monde</p>
-          <h1 id="hero-title" className="m-0 max-w-[900px] font-display text-[44px] leading-[1.02] font-extrabold tracking-[-0.03em] md:text-[64px]">
+          <h1 id="hero-title" className="masked m-0 max-w-[900px] font-display text-[44px] leading-[1.02] font-extrabold tracking-[-0.03em] md:text-[64px]">
             Dis-moi quand tu pars, je te dis où aller.
           </h1>
 

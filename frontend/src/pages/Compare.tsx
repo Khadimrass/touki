@@ -41,7 +41,7 @@ export default function Compare() {
       </Header>
       <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-6 px-4 pt-8 pb-16 md:px-12 md:pt-12">
         <div className="flex flex-col gap-3">
-          <h1 className="m-0 font-display text-[36px] font-extrabold tracking-[-0.03em] md:text-[48px]">Côte à côte</h1>
+          <h1 className="masked m-0 font-display text-[36px] font-extrabold tracking-[-0.03em] md:text-[48px]">Côte à côte</h1>
           <p className="m-0 text-[17px] text-soft">
             {codes.length ? `Passeport : ${passport}. Départ ${de(origin)} en ${month}, pour ${search.days} jours.` : "Coche « Comparer » sur deux ou trois destinations dans les résultats."}
           </p>
