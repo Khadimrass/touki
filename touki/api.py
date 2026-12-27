@@ -173,6 +173,18 @@ async def recommend(s: Search, request: Request):
     }
 
 
+@app.post("/api/preview")
+async def preview(s: Search):
+    """Aperçu de la page d'accueil : les mêmes destinations, sans phrase d'explication, donc sans appel à l'IA."""
+    q, _ = await _query(s)
+    keep = ("code", "name", "city", "km", "bearing")
+    return {
+        "origin": {"city": q.home_airport["city"]},
+        "month": engine.MONTHS[s.month - 1],
+        "results": [{**{k: r[k] for k in keep}, "visa": r["criteria"]["visa"]["label"]} for r in engine.rank(q, s.limit)],
+    }
+
+
 @app.post("/api/destination/{code}")
 async def destination(code: str, s: Search):
     q, rates = await _query(s)

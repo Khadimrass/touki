@@ -72,6 +72,8 @@ type Common = {
   sources: Sources;
 };
 export type Recommendation = Common & { results: Result[] };
+export type Place = Pick<Result, "code" | "name" | "city" | "km" | "bearing">;
+export type Preview = { origin: { city: string }; month: string; results: (Place & { visa: string })[] };
 export type Climate = { tmax: (number | null)[]; precip: number[]; wet_days: number[] };
 export type Destination = Common & Result & { climate: Climate | null };
 
@@ -91,6 +93,7 @@ export const api = {
   options: () => call<Options>("/api/options"),
   health: () => call<Health>("/api/health"),
   sources: () => call<{ sources: Sources }>("/api/sources"),
+  preview: (s: Search) => post<Preview>("/api/preview", s),
   recommend: (s: Search) => post<Recommendation>("/api/recommend", s),
   destination: (code: string, s: Search) => post<Destination>(`/api/destination/${encodeURIComponent(code)}`, s),
   flights: (p: { origin: string; destination: string; outbound: string; inbound: string; currency: string }) =>

@@ -45,7 +45,7 @@ export default function Destination() {
         {q.isPending && early && (
           <section className="fiche flex flex-col gap-3.25">
             <p className="m-0 font-mono text-[15px] text-soft">{early.line}</p>
-            <h1 className="m-0 font-display text-[52px] leading-[0.95] font-extrabold tracking-[-0.04em] md:text-[80px]">{early.name}</h1>
+            <h1 className="m-0 font-display text-[52px] leading-[0.95] font-semibold tracking-[-0.04em] md:text-[80px]">{early.name}</h1>
           </section>
         )}
         {q.isPending && <Loading text="Je rassemble les données du pays…" />}
@@ -57,7 +57,7 @@ export default function Destination() {
                 <p className="m-0 font-mono text-[15px] text-soft">
                   {d.city}, {num(d.km)} km {de(d.origin.city)}, en {d.month}
                 </p>
-                <h1 className="m-0 font-display text-[52px] leading-[0.95] font-extrabold tracking-[-0.04em] md:text-[80px]">{d.name}</h1>
+                <h1 className="m-0 font-display text-[52px] leading-[0.95] font-semibold tracking-[-0.04em] md:text-[80px]">{d.name}</h1>
                 {d.why && <p className="m-0 max-w-[680px] text-[18px] leading-[1.55] md:text-[19px]">{d.why}</p>}
               </div>
               <div className="flex flex-[1_1_320px] flex-col gap-3.25">
@@ -83,14 +83,14 @@ export default function Destination() {
             {(flights.data || flights.isError) && <FlightList f={flights.data} error={flights.error} />}
 
             <section aria-label="Les quatre critères" className="grid grid-cols-1 gap-3.25 md:grid-cols-2">
-              <Card color="#14213D" title="Visa pour ton passeport">
+              <Card title="Visa pour ton passeport">
                 <Big>{d.criteria.visa.label}</Big>
                 <p className="m-0 text-[16px] leading-normal font-semibold">{VISA_TEXT[d.criteria.visa.kind]}</p>
                 <Source>
                   Passport Index dataset{d.sources.visa.built_on ? `, données du ${longDate(d.sources.visa.built_on)}` : ""}. Vérifie toujours auprès de l'ambassade avant de réserver.
                 </Source>
               </Card>
-              <Card color="#0F8B6C" title="Sécurité">
+              <Card title="Sécurité">
                 <Big>{d.criteria.safety.level ? `Niveau ${d.criteria.safety.level} sur 4` : "Pas d'avis"}</Big>
                 <p className="m-0 text-[16px] leading-normal font-semibold">
                   {d.criteria.safety.level ? d.criteria.safety.label.split(" · ")[1] : "Le Département d'État américain ne publie pas d'avis pour ce pays : le critère compte pour moitié."}
@@ -99,7 +99,7 @@ export default function Destination() {
                   Département d'État des États-Unis{d.criteria.safety.date ? `, avis du ${longDate(d.criteria.safety.date)}` : ""}
                 </Source>
               </Card>
-              <Card color="#F4A300" title={`Météo ${at(d.city)}`} wide>
+              <Card title={`Météo ${at(d.city)}`} wide>
                 {d.climate && d.criteria.weather.tmax != null ? (
                   <>
                     <Big>
@@ -124,16 +124,16 @@ export default function Destination() {
   );
 }
 
-function Card({ color, title, wide = false, children }: { color: string; title: string; wide?: boolean; children: React.ReactNode }) {
+function Card({ title, wide = false, children }: { title: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <article className={`flex min-w-0 flex-col gap-3.25 panel rounded-[20px] border-t-8 bg-card p-5.25 ${wide ? "md:col-span-2" : ""}`} style={{ borderTopColor: color, borderTopWidth: 8 }}>
+    <article className={`flex min-w-0 flex-col gap-3.25 panel rounded-[20px] bg-card p-5.25 ${wide ? "md:col-span-2" : ""}`}>
       <h2 className="m-0 text-[15px] font-semibold text-soft">{title}</h2>
       {children}
     </article>
   );
 }
 
-const Big = ({ children }: { children: React.ReactNode }) => <p className="m-0 font-display text-[26px] leading-tight font-extrabold md:text-[32px]">{children}</p>;
+const Big = ({ children }: { children: React.ReactNode }) => <p className="m-0 font-display text-[26px] leading-tight font-semibold md:text-[32px]">{children}</p>;
 const Source = ({ children }: { children: React.ReactNode }) => <p className="m-0 text-[13px] leading-normal text-soft">{children}</p>;
 
 function Budget({ d, f, days, budget, currency }: { d: Dest; f?: Flights; days: number; budget: number; currency: string }) {
@@ -141,7 +141,7 @@ function Budget({ d, f, days, budget, currency }: { d: Dest; f?: Flights; days: 
   const flight = f?.offers[0]?.price;
   const total = b.onsite != null && flight != null ? b.onsite + flight : null;
   return (
-    <Card color="#9AA6BF" title={`Budget pour ${days} jours`} wide>
+    <Card title={`Budget pour ${days} jours`} wide>
       {b.onsite == null ? (
         <p className="m-0 text-[16px] font-semibold">La Banque mondiale ne publie pas de niveau des prix pour ce pays : le coût sur place est inconnu.</p>
       ) : (
@@ -184,7 +184,7 @@ function FlightList({ f, error }: { f?: Flights; error: unknown }) {
   const hours = (m: number | null) => (m ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : "");
   return (
     <section aria-labelledby="vols" className="rise panel flex flex-col gap-3.25 rounded-[20px] bg-card p-5.25">
-      <h2 id="vols" className="m-0 font-display text-[22px] font-bold">
+      <h2 id="vols" className="m-0 font-display text-[22px] font-semibold">
         Vols {f.origin} → {f.destination}, aller-retour
       </h2>
       {f.offers.length === 0 ? (

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Pill, Segmented } from "../components/Buttons";
 import { MiniFlag } from "../components/Flag";
@@ -6,9 +7,12 @@ import { Icon } from "../components/Icon";
 import { Header } from "../components/Layout";
 import { Menu } from "../components/Menu";
 import { PassportPicker } from "../components/PassportPicker";
+import { Rose } from "../components/Rose";
+import { api } from "../lib/api";
 import { num, type Search, toParams } from "../lib/search";
 import { loadSearch, saveSearch } from "../lib/storage";
 import { useOptions } from "../lib/useOptions";
+import { countWord } from "../lib/useSearch";
 
 const DAYS = [3, 5, 7, 10, 14, 21, 30];
 
@@ -19,11 +23,11 @@ const STYLES = [
   ["confort", "confortablement"],
 ] as const;
 
-const CRITERIA_CARDS = [
-  { icon: "passport", title: "Visa", text: "Sans visa, e-visa ou visa à l'arrivée pour ton passeport. Les pays où il faut passer par l'ambassade sont écartés, sauf si tu le demandes." },
-  { icon: "wallet", title: "Budget", text: "Coût de la vie sur place (niveau des prix de la Banque mondiale) comparé à ton budget, et distance du vol." },
-  { icon: "sun", title: "Météo du mois", text: "Maximales et jours de pluie du mois choisi, en moyenne sur 2022 à 2024 (archives Open-Meteo)." },
-  { icon: "shield", title: "Sécurité", text: "Niveau des conseils aux voyageurs du Département d'État américain, de 1 (normal) à 4 (ne pas partir : écarté)." },
+const CRITERIA = [
+  ["Visa", "Sans visa, e-visa ou visa à l'arrivée pour ton passeport. Les pays où il faut passer par l'ambassade sont écartés, sauf si tu le demandes."],
+  ["Budget", "Coût de la vie sur place (niveau des prix de la Banque mondiale) comparé à ton budget, et distance du vol."],
+  ["Météo du mois", "Maximales et jours de pluie du mois choisi, en moyenne sur 2022 à 2024 (archives Open-Meteo)."],
+  ["Sécurité", "Niveau des conseils aux voyageurs du Département d'État américain, de 1 (normal) à 4 (ne pas partir : écarté)."],
 ] as const;
 
 export function Home() {
@@ -71,10 +75,11 @@ export function Home() {
       <Header nav>
         <PassportPicker value={s.passport} passports={o.passports} onChange={(v) => set("passport", v)} />
       </Header>
-      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-13.75 px-5.25 pt-13.75 pb-13.75 md:px-13.75 md:pt-13.75">
-        <section aria-labelledby="hero-title" className="flex flex-col gap-8.5">
+      <main id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-col gap-13.75 px-5.25 pt-13.75 pb-13.75 md:px-13.75 md:pt-13.75">
+        <div className="grid gap-8.5 xl:grid-cols-[minmax(0,21fr)_minmax(0,13fr)] xl:gap-13.75">
+        <section aria-labelledby="hero-title" className="flex min-w-0 flex-col gap-8.5">
           <p className="m-0 font-mono text-[15px] text-soft">Où partir quand on n'a pas le passeport le plus puissant du monde</p>
-          <h1 id="hero-title" className="masked m-0 max-w-[900px] font-display text-[44px] leading-[1.02] font-extrabold tracking-[-0.03em] md:text-[64px]">
+          <h1 id="hero-title" className="masked m-0 max-w-[900px] font-display text-[44px] leading-[1.02] font-semibold tracking-[-0.03em] md:text-[64px]">
             Dis-moi quand tu pars, je te dis où aller.
           </h1>
 
@@ -128,16 +133,60 @@ export function Home() {
           </form>
         </section>
 
-        <section aria-label="Les quatre critères" className="grid grid-cols-1 gap-3.25 sm:grid-cols-2 lg:grid-cols-4">
-          {CRITERIA_CARDS.map((c) => (
-            <div key={c.title} className="flex flex-col gap-2 panel rounded-[18px] bg-card p-5.25">
-              <Icon name={c.icon} size={28} stroke="#14213D" />
-              <p className="m-0 font-display text-[20px] font-bold">{c.title}</p>
-              <p className="m-0 text-[16px] leading-normal font-semibold text-soft">{c.text}</p>
-            </div>
-          ))}
+        <Preview search={{ ...s, budget: budgetOk ? budget : s.budget }} />
+        </div>
+
+        <section aria-label="Les quatre critères">
+          <dl className="m-0 grid grid-cols-1 gap-x-8.5 gap-y-5.25 sm:grid-cols-2 lg:grid-cols-4">
+            {CRITERIA.map(([title, text]) => (
+              <div key={title} className="border-t border-ink/25 pt-3.25">
+                <dt className="text-[18px] font-semibold">{title}</dt>
+                <dd className="m-0 mt-2 text-[15px] leading-normal text-soft">{text}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
       </main>
     </>
+  );
+}
+
+/** La phrase en cours d'écriture, posée sur la rose : elle bouge à chaque mot changé. */
+function Preview({ search }: { search: Search }) {
+  // On attend une petite pause avant de demander, pour ne pas suivre chaque frappe.
+  const key = JSON.stringify(search);
+  const [settled, setSettled] = useState(key);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(key), 300);
+    return () => clearTimeout(timer);
+  }, [key]);
+  const { data, isError } = useQuery({ queryKey: ["preview", settled], queryFn: () => api.preview(JSON.parse(settled) as Search), placeholderData: keepPreviousData, retry: 1 });
+  const places = data?.results ?? [];
+  if (isError) return null; // la recherche complète dira ce qui ne va pas
+
+  return (
+    <aside aria-labelledby="apercu" className="flex flex-col gap-3.25 self-start rounded-3xl bg-ink p-5.25 text-white">
+      <h2 id="apercu" aria-live="polite" className="m-0 font-display text-[22px] leading-tight font-semibold">
+        {!data ? "Je regarde où ta phrase mène…" : places.length ? `${countWord(places.length)} depuis ${data.origin.city}, en ${data.month}` : "Rien ne passe tous les filtres"}
+      </h2>
+      {data && places.length > 0 ? (
+        <>
+          <div key={places.map((p) => p.code).join()} className="settle flex justify-center">
+            <Rose from={data.origin.city} results={places} />
+          </div>
+          <ol className="m-0 flex list-none flex-col p-0">
+            {places.map((p) => (
+              <li key={p.code} className="flex min-h-8.5 items-center gap-2 border-t border-night-line text-[15px]">
+                <MiniFlag code={p.code} />
+                <span className="font-semibold">{p.name}</span>
+                <span className="ml-auto text-right text-night-text">{p.visa}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : (
+        <p className="m-0 min-h-[233px] text-[15px] text-night-text">{data ? "Essaie un autre mois, ou montre aussi les pays avec visa d'ambassade." : ""}</p>
+      )}
+    </aside>
   );
 }

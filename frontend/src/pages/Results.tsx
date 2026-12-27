@@ -57,7 +57,7 @@ export function Results() {
           {data && (
             <>
               <div className="flex flex-wrap items-baseline gap-3.25">
-                <h1 id="res-title" className="m-0 font-display text-[28px] leading-[1.1] font-extrabold tracking-[-0.02em] md:text-[40px]">
+                <h1 id="res-title" className="m-0 font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.02em] md:text-[40px]">
                   {data.results.length ? `${countWord(data.results.length)} qui te ${data.results.length > 1 ? "vont" : "va"} en ${data.month}` : `Rien ne passe tous les filtres en ${data.month}`}
                 </h1>
                 {data.results.length > 0 && <span className="text-[15px] text-soft">classés selon tes quatre critères</span>}
@@ -82,7 +82,7 @@ export function Results() {
           <aside aria-labelledby="rose-title" className="flex flex-[1_1_420px] flex-col gap-3.25 self-start rounded-3xl bg-ink p-5.25 text-white md:p-5.25">
             <div className="flex items-center gap-3.25">
               <Icon name="globe" size={22} stroke="#F4A300" width={2} />
-              <h2 id="rose-title" className="m-0 font-display text-[22px] font-bold">
+              <h2 id="rose-title" className="m-0 font-display text-[22px] font-semibold">
                 Rose des distances
               </h2>
               <button type="button" aria-expanded={showRose} onClick={() => setShowRose((v) => !v)} className="ml-auto min-h-11 cursor-pointer border-0 bg-transparent font-bold text-saffron md:hidden">
@@ -179,7 +179,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
       <RankedFlag code={r.code} rank={rank} />
       <div className="flex min-w-0 flex-col gap-3.25">
         <div className="flex flex-wrap items-baseline gap-x-3.25 gap-y-1.25">
-          <MorphLink to={link} state={early} grow="li" into=".fiche" className="font-display text-[21px] font-extrabold no-underline md:text-[26px]">
+          <MorphLink to={link} state={early} grow="li" into=".fiche" className="font-display text-[21px] font-semibold no-underline md:text-[26px]">
             {r.name}
           </MorphLink>
           <span className="text-[15px] text-soft md:text-[16px]">

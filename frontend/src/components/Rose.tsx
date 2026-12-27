@@ -1,4 +1,4 @@
-import type { Result } from "../lib/api";
+import type { Place } from "../lib/api";
 import { de, direction, num, rosePoint, roseMax } from "../lib/search";
 
 const SIZE = 420;
@@ -6,7 +6,7 @@ const CENTER = 210;
 const RADIUS = 164;
 
 /** Chaque destination dans sa direction depuis le départ, à sa distance à vol d'oiseau. */
-export function Rose({ from, results }: { from: string; results: Result[] }) {
+export function Rose({ from, results }: { from: string; results: Place[] }) {
   const max = roseMax(results.map((r) => r.km));
   const rings = [1, 2, 3, 4].map((k) => ({ r: (RADIUS * k) / 4, km: (max * k) / 4 }));
   const label = `Distances ${de(from)} : ${results.map((r) => `${r.city} ${num(r.km)} km ${direction(r.bearing)}`).join(", ")}.`;
@@ -51,7 +51,7 @@ type Box = { x0: number; x1: number; y0: number; y1: number };
 const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
 /** Place les noms au-dessus des points, en les décalant vers le bas tant qu'ils se chevauchent. */
-export function placeLabels(results: Result[], max: number) {
+export function placeLabels(results: Place[], max: number) {
   // L'étiquette du point de départ occupe déjà le centre.
   const taken: Box[] = [{ x0: CENTER - 40, x1: CENTER + 40, y0: CENTER + 10, y1: CENTER + 28 }];
   return results.map((r) => {

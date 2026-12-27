@@ -61,3 +61,16 @@ def test_health_and_sources():
     h = client.get("/api/health").json()
     assert h["ok"] and h["countries"] == 10 and h["flights"] is False
     assert client.get("/api/sources").status_code == 200
+
+
+def test_preview_same_places_without_ai(monkeypatch):
+    from touki import explain
+
+    async def boom(*_):
+        raise AssertionError("l'aperçu ne doit pas appeler l'IA")
+
+    full = client.post("/api/recommend", json=BODY).json()
+    monkeypatch.setattr(explain, "explain", boom)
+    r = client.post("/api/preview", json=BODY)
+    assert r.status_code == 200
+    assert [x["code"] for x in r.json()["results"]] == [x["code"] for x in full["results"]]

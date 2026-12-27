@@ -58,7 +58,7 @@ export function Failure({ error, action }: { error: unknown; action?: React.Reac
   const msg = error instanceof Error ? error.message : "Erreur inconnue";
   return (
     <div role="alert" className="flex flex-col gap-3.25 rounded-[20px] bg-card p-5.25">
-      <p className="m-0 font-display text-[22px] font-bold">La recherche n'a pas abouti</p>
+      <p className="m-0 font-display text-[22px] font-semibold">La recherche n'a pas abouti</p>
       <p className="m-0 text-[16px]">{msg}</p>
       {action}
     </div>
