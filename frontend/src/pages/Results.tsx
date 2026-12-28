@@ -13,11 +13,12 @@ import { de, longDate, money, num } from "../lib/search";
 import { loadCompare, saveCompare } from "../lib/storage";
 import { useOptions } from "../lib/useOptions";
 import { countWord, useSearch } from "../lib/useSearch";
+import { langue, t } from "../lib/langue";
 
 export function Results() {
   const { search, qs } = useSearch();
   const { options } = useOptions();
-  const rec = useQuery({ queryKey: ["recommend", qs], queryFn: () => api.recommend(search) });
+  const rec = useQuery({ queryKey: ["recommend", qs, langue()], queryFn: () => api.recommend(search), placeholderData: (before, q) => (q?.queryKey[1] === qs ? before : undefined) });
   const [compare, setCompare] = useState<string[]>(loadCompare);
   const [cleared, setCleared] = useState<string[] | null>(null);
   const [showRose, setShowRose] = useState(false);
@@ -53,14 +54,14 @@ export function Results() {
       <div id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-wrap gap-8.5 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-13.75">
         <section aria-labelledby="res-title" className="flex min-w-0 flex-[999_1_640px] flex-col gap-3.25">
           {rec.isPending && <Waiting />}
-          {rec.isError && <Failure error={rec.error} action={<Link to="/">Modifier la recherche</Link>} />}
+          {rec.isError && <Failure error={rec.error} action={<Link to="/">{t("Modifier la recherche", "Edit the search")}</Link>} />}
           {data && (
             <>
               <div className="flex flex-wrap items-baseline gap-3.25">
                 <h1 id="res-title" className="m-0 font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.02em] md:text-[40px]">
-                  {data.results.length ? `${countWord(data.results.length)} qui te ${data.results.length > 1 ? "vont" : "va"} en ${data.month}` : `Rien ne passe tous les filtres en ${data.month}`}
+                  {data.results.length ? t(`${countWord(data.results.length)} qui te ${data.results.length > 1 ? "vont" : "va"} en ${data.month}`, `${countWord(data.results.length)} that ${data.results.length > 1 ? "suit" : "suits"} you in ${data.month}`) : t(`Rien ne passe tous les filtres en ${data.month}`, `Nothing passes every filter in ${data.month}`)}
                 </h1>
-                {data.results.length > 0 && <span className="text-[15px] text-soft">classés selon tes quatre critères</span>}
+                {data.results.length > 0 && <span className="text-[15px] text-soft">{t("classés selon tes quatre critères", "ranked on your four criteria")}</span>}
               </div>
               {data.results.length === 0 ? (
                 <Empty />
@@ -83,18 +84,18 @@ export function Results() {
             <div className="flex items-center gap-3.25">
               <Icon name="globe" size={22} stroke="#F4A300" width={2} />
               <h2 id="rose-title" className="m-0 font-display text-[22px] font-semibold">
-                Rose des distances
+                {t("Rose des distances", "Distance rose")}
               </h2>
               <button type="button" aria-expanded={showRose} onClick={() => setShowRose((v) => !v)} className="ml-auto min-h-11 cursor-pointer border-0 bg-transparent font-bold text-saffron md:hidden">
-                {showRose ? "Masquer" : "Afficher"}
+                {showRose ? t("Masquer", "Hide") : t("Afficher", "Show")}
               </button>
             </div>
             <div className={`${showRose ? "flex" : "hidden"} flex-col gap-3.25 md:flex`}>
               <p className="m-0 text-[15px] leading-normal text-night-text">
-                Chaque destination est placée dans sa direction depuis {data.origin.city}, à sa distance à vol d'oiseau.
+                {t(`Chaque destination est placée dans sa direction depuis ${data.origin.city}, à sa distance à vol d'oiseau.`, `Each destination sits in its direction from ${data.origin.city}, at its straight-line distance.`)}
               </p>
               <Rose from={data.origin.city} results={data.results} />
-              <p className="m-0 text-[13px] text-night-soft">Les prix des vols se cherchent ensuite, destination par destination, pour ne pas épuiser le quota gratuit.</p>
+              <p className="m-0 text-[13px] text-night-soft">{t("Les prix des vols se cherchent ensuite, destination par destination, pour ne pas épuiser le quota gratuit.", "Flight prices are searched afterwards, one destination at a time, to save the free quota.")}</p>
             </div>
           </aside>
         )}
@@ -107,7 +108,7 @@ export function Results() {
                 <span key={compare.length} className="pop flex size-7 flex-none items-center justify-center rounded-full bg-saffron font-bold text-ink">
                   {compare.length}
                 </span>
-                <span className="text-[15px]">sur 3 à comparer</span>
+                <span className="text-[15px]">{t("sur 3 à comparer", "of 3 to compare")}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -116,16 +117,16 @@ export function Results() {
                   }}
                   className="min-h-11 cursor-pointer border-0 bg-transparent px-2 text-[15px] text-night-text underline"
                 >
-                  Vider
+                  {t("Vider", "Clear")}
                 </button>
                 <Link to={`/comparer?codes=${compare.join(",")}&${qs}`} className="btn btn-sun ml-auto">
-                  Comparer
+                  {t("Comparer", "Compare")}
                   <Icon name="arrow" width={2.4} />
                 </Link>
               </>
             ) : (
               <>
-                <span className="text-[15px]">Liste vidée</span>
+                <span className="text-[15px]">{t("Liste vidée", "List cleared")}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -134,7 +135,7 @@ export function Results() {
                   }}
                   className="ml-auto min-h-11 cursor-pointer border-0 bg-transparent px-2 font-bold text-saffron"
                 >
-                  Annuler
+                  {t("Annuler", "Undo")}
                 </button>
               </>
             )}
@@ -149,7 +150,7 @@ export function Results() {
 function Waiting() {
   return (
     <>
-      <Loading text="Je compare tous les pays pour ton passeport…" />
+      <Loading text={t("Je compare tous les pays pour ton passeport…", "Comparing every country for your passport…")} />
       {[0, 1, 2].map((i) => (
         <div key={i} aria-hidden="true" className="panel grid grid-cols-[56px_minmax(0,1fr)] gap-3.25 rounded-[20px] bg-card p-5.25 md:grid-cols-[84px_minmax(0,1fr)] md:gap-5.25 md:p-5.25">
           <span className="bone block aspect-[4/3]" />
@@ -173,7 +174,7 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
   const b = r.criteria.budget;
   const link = `/destination/${r.code}?${qs}`;
   // Le nom part avec le lien : la fiche affiche son titre avant même la réponse du serveur.
-  const early = { name: r.name, line: `${r.city}, ${num(r.km)} km ${de(from)}, en ${month}` };
+  const early = { name: r.name, line: `${r.city}, ${num(r.km)} km ${de(from)}, ${t("en", "in")} ${month}` };
   return (
     <li className="rise panel grid grid-cols-[56px_minmax(0,1fr)] items-start gap-3.25 rounded-[20px] bg-card p-5.25 md:grid-cols-[84px_minmax(0,1fr)] md:gap-5.25 md:px-5.25 md:py-5.25">
       <RankedFlag code={r.code} rank={rank} />
@@ -189,21 +190,21 @@ function Card(props: { r: Result; rank: number; qs: string; month: string; from:
         <p className="m-0 text-[14px] text-soft md:hidden">
           {r.criteria.visa.label}
           {r.criteria.weather.tmax != null ? `, ${r.criteria.weather.label}` : ""}
-          {b.onsite != null ? `, ${money(b.onsite, currency)} sur place` : ""}
-          {r.criteria.safety.level ? `, sécurité niveau ${r.criteria.safety.level} sur 4` : ""}
+          {b.onsite != null ? t(`, ${money(b.onsite, currency)} sur place`, `, ${money(b.onsite, currency)} on the ground`) : ""}
+          {r.criteria.safety.level ? t(`, sécurité niveau ${r.criteria.safety.level} sur 4`, `, safety level ${r.criteria.safety.level} of 4`) : ""}
         </p>
         <dl className="m-0 hidden grid-cols-2 gap-x-3.25 gap-y-3.25 text-[15px] md:grid">
           <Item label="Visa" value={r.criteria.visa.label} />
-          <Item label={`Sur place, ${days} jours`} value={b.onsite != null ? `${money(b.onsite, currency)}` : b.label} mono={b.onsite != null} />
-          <Item label={`Météo ${de(month)}`} value={r.criteria.weather.label} />
-          <Item label="Sécurité" value={r.criteria.safety.label} />
+          <Item label={t(`Sur place, ${days} jours`, `On the ground, ${days} days`)} value={b.onsite != null ? `${money(b.onsite, currency)}` : b.label} mono={b.onsite != null} />
+          <Item label={t(`Météo ${de(month)}`, `Weather in ${month}`)} value={r.criteria.weather.label} />
+          <Item label={t("Sécurité", "Safety")} value={r.criteria.safety.label} />
         </dl>
         {r.why && <p className="m-0 hidden max-w-[68ch] text-[15.5px] leading-normal md:block">{r.why}</p>}
       </div>
       {/* Sur téléphone, les deux boutons prennent toute la largeur : plus faciles à toucher */}
       <div className="col-span-2 flex gap-3.25 md:col-span-1 md:col-start-2">
         <MorphLink to={link} state={early} grow="li" into=".fiche" className="btn btn-main max-md:flex-1">
-          Voir la fiche
+          {t("Voir la fiche", "See details")}
         </MorphLink>
         <CompareButton name={r.name} on={compared} full={compareFull} onToggle={onCompare} className="max-md:flex-1" />
       </div>
@@ -222,14 +223,14 @@ function Item({ label, value, mono = false }: { label: string; value: string; mo
 
 function Notes({ data }: { data: Recommendation }) {
   const how = {
-    gemini: "Les phrases d'explication sont rédigées par Gemini, puis vérifiées : chaque chiffre doit venir des données ci-dessus.",
-    mixte: "Les phrases d'explication viennent de Gemini quand elles passent la vérification des chiffres, sinon d'un modèle de phrase.",
-    modele: "Les phrases d'explication sont construites directement à partir des chiffres, sans IA.",
+    gemini: t("Les phrases d'explication sont rédigées par Gemini, puis vérifiées : chaque chiffre doit venir des données ci-dessus.", "The explanations are written by Gemini, then checked: every figure must come from the data above."),
+    mixte: t("Les phrases d'explication viennent de Gemini quand elles passent la vérification des chiffres, sinon d'un modèle de phrase.", "The explanations come from Gemini when they pass the figure check, otherwise from a sentence template."),
+    modele: t("Les phrases d'explication sont construites directement à partir des chiffres, sans IA.", "The explanations are built directly from the figures, without AI."),
   }[data.explanations];
   return (
     <p className="m-0 text-[13px] leading-normal text-soft">
-      {how} Taux de change du {longDate(data.rates.date)}
-      {data.rates.live ? " (Banque centrale européenne)" : " (taux de secours enregistrés)"}. <Link to="/sources">Sources et méthode</Link>
+      {how} {t("Taux de change du", "Exchange rates of")} {longDate(data.rates.date)}
+      {data.rates.live ? t(" (Banque centrale européenne)", " (European Central Bank)") : t(" (taux de secours enregistrés)", " (saved fallback rates)")}. <Link to="/sources">{t("Sources et méthode", "Sources and method")}</Link>
     </p>
   );
 }
@@ -237,9 +238,9 @@ function Notes({ data }: { data: Recommendation }) {
 function Empty() {
   return (
     <div className="flex flex-col gap-2 rounded-[20px] bg-card p-5.25 text-[16px] leading-normal">
-      <p className="m-0">Aucune destination ne réunit à la fois un visa accessible, un niveau de sécurité inférieur à 4 et tes envies.</p>
+      <p className="m-0">{t("Aucune destination ne réunit à la fois un visa accessible, un niveau de sécurité inférieur à 4 et tes envies.", "No destination combines an accessible visa, a safety level below 4 and what you like.")}</p>
       <p className="m-0">
-        Essaie sans « La mer », ou coche « Montrer aussi les pays avec visa d'ambassade ». <Link to="/">Modifier la recherche</Link>
+        {t("Essaie sans « La mer », ou coche « Montrer aussi les pays avec visa d'ambassade ».", 'Try without "The sea", or tick "Also show countries that need an embassy visa".')} <Link to="/">{t("Modifier la recherche", "Edit the search")}</Link>
       </p>
     </div>
   );

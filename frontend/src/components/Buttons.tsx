@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../lib/langue";
 
 /** La coche qui se dessine (voir .is-new dans index.css). */
 export function DrawnCheck({ size = 18 }: { size?: number }) {
@@ -15,8 +16,8 @@ export function CompareButton({ name, on, full, onToggle, className = "" }: { na
   return (
     <button
       type="button"
-      aria-label={on ? `Ajouté : retirer ${name} de la comparaison` : `Comparer ${name}`}
-      title={!on && full ? "Trois pays au maximum" : undefined}
+      aria-label={on ? t(`Ajouté : retirer ${name} de la comparaison`, `Added: remove ${name} from the comparison`) : t(`Comparer ${name}`, `Compare ${name}`)}
+      title={!on && full ? t("Trois pays au maximum", "Three countries at most") : undefined}
       disabled={!on && full}
       onClick={() => {
         setClicked(true);
@@ -26,10 +27,10 @@ export function CompareButton({ name, on, full, onToggle, className = "" }: { na
     >
       {/* Les deux textes occupent la même place : le bouton ne change pas de largeur */}
       <span className="grid place-items-center *:[grid-area:1/1]">
-        <span className={on ? "invisible" : ""}>Comparer</span>
+        <span className={on ? "invisible" : ""}>{t("Comparer", "Compare")}</span>
         <span className={`inline-flex items-center gap-2 ${on ? "" : "invisible"}`}>
           <DrawnCheck />
-          Ajouté
+          {t("Ajouté", "Added")}
         </span>
       </span>
     </button>

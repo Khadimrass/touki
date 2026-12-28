@@ -1,5 +1,6 @@
 import type { Place } from "../lib/api";
 import { de, direction, num, rosePoint, roseMax } from "../lib/search";
+import { t } from "../lib/langue";
 
 const SIZE = 420;
 const CENTER = 210;
@@ -9,7 +10,7 @@ const RADIUS = 164;
 export function Rose({ from, results }: { from: string; results: Place[] }) {
   const max = roseMax(results.map((r) => r.km));
   const rings = [1, 2, 3, 4].map((k) => ({ r: (RADIUS * k) / 4, km: (max * k) / 4 }));
-  const label = `Distances ${de(from)} : ${results.map((r) => `${r.city} ${num(r.km)} km ${direction(r.bearing)}`).join(", ")}.`;
+  const label = `Distances ${de(from)}${t(" : ", ": ")}${results.map((r) => `${r.city} ${num(r.km)} km ${direction(r.bearing)}`).join(", ")}.`;
   return (
     <svg role="img" aria-label={label} width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-auto max-w-full">
       <g fill="none" stroke="#3B4C77" strokeWidth="1">
@@ -27,7 +28,7 @@ export function Rose({ from, results }: { from: string; results: Place[] }) {
         <text x="204" y="14">N</text>
         <text x="404" y="214">E</text>
         <text x="204" y="414">S</text>
-        <text x="6" y="214">O</text>
+        <text x="6" y="214">{t("O", "W")}</text>
       </g>
       <circle cx={CENTER} cy={CENTER} r="7" fill="#F4A300" />
       <text x={CENTER} y={CENTER + 24} textAnchor="middle" fontFamily="Figtree, sans-serif" fontWeight="700" fontSize="13" fill="#F4A300">
@@ -61,7 +62,7 @@ export function placeLabels(results: Place[], max: number) {
     const tx = anchor === "end" ? p.x - 10 : p.x + 10;
     let ty = p.y - 10;
     const box = (y: number): Box => ({ x0: anchor === "end" ? tx - width : tx, x1: anchor === "end" ? tx : tx + width, y0: y - 13, y1: y + 3 });
-    for (let k = 0; k < 12 && taken.some((t) => overlaps(t, box(ty))); k++) ty += 17;
+    for (let k = 0; k < 12 && taken.some((other) => overlaps(other, box(ty))); k++) ty += 17;
     taken.push(box(ty));
     return { code: r.code, city: r.city, x: p.x, y: p.y, tx, ty, anchor };
   });

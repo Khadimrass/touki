@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { DrawnCheck } from "./Buttons";
 import { Icon } from "./Icon";
+import { t } from "../lib/langue";
 
 export type Choice<T> = { value: T; label: string; detail?: string; icon?: ReactNode; keywords?: string };
 
@@ -169,7 +170,7 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
         type="button"
         aria-haspopup="listbox"
         aria-expanded={state === "open"}
-        aria-label={`${label} : ${current?.label ?? value}${current?.detail ? ` (${current.detail})` : ""}`}
+        aria-label={`${label}${t(" : ", ": ")}${current?.label ?? value}${current?.detail ? ` (${current.detail})` : ""}`}
         onClick={() => (state === "open" ? close() : open())}
         onKeyDown={(e) => {
           if (state !== "open" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
@@ -198,7 +199,7 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
           <div ref={menu} onKeyDown={onKey} className={`menu ${search ? "is-long" : columns === 3 ? "" : "is-short"} ${place.up ? "is-up" : ""} ${place.right ? "is-right" : ""} ${state === "leaving" ? "is-leaving" : ""}`}>
             <div className="grip flex items-center justify-between pt-3.25 pr-2 pb-1.25 pl-5.25 md:hidden" onPointerDown={pull} onPointerMove={pull} onPointerUp={pull} onPointerCancel={pull}>
               <span className="text-[18px] font-bold">{label}</span>
-              <button type="button" aria-label="Fermer" onClick={() => close()} className="flex size-12 items-center justify-center rounded-xl border-0 bg-transparent">
+              <button type="button" aria-label={t("Fermer", "Close")} onClick={() => close()} className="flex size-12 items-center justify-center rounded-xl border-0 bg-transparent">
                 <Icon name="close" size={22} width={2.2} />
               </button>
             </div>
@@ -208,7 +209,7 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
                 <input
                   ref={field}
                   role="combobox"
-                  aria-label={`Chercher : ${label.toLowerCase()}`}
+                  aria-label={t(`Chercher : ${label.toLowerCase()}`, `Search: ${label.toLowerCase()}`)}
                   aria-expanded="true"
                   aria-controls={`${id}-list`}
                   aria-activedescendant={rows[active] ? row(active) : undefined}
@@ -233,9 +234,9 @@ export function Menu<T extends string | number>({ label, value, choices, onChang
               aria-activedescendant={rows[active] ? row(active) : undefined}
               className={`m-0 list-none relative flex-1 overflow-y-auto overscroll-contain p-2 outline-none ${columns === 3 ? "grid grid-cols-3 content-start gap-1.25" : "flex flex-col"}`}
             >
-              {rows.length === 0 && <li className="px-3.25 py-3.25 text-[16px] text-soft">Rien ne correspond à « {query} ».</li>}
+              {rows.length === 0 && <li className="px-3.25 py-3.25 text-[16px] text-soft">{t(`Rien ne correspond à « ${query} ».`, `Nothing matches "${query}".`)}</li>}
               {rows.map((c, i) => {
-                const first = quick.length > 0 && (i === 0 ? "Raccourcis" : i === quick.length ? "Toute la liste" : null);
+                const first = quick.length > 0 && (i === 0 ? t("Raccourcis", "Shortcuts") : i === quick.length ? t("Toute la liste", "Full list") : null);
                 const chosen = picked === null ? c.value === value && (quick.length === 0 || i < quick.length || !quick.some((x) => x.value === value)) : picked === i;
                 return (
                   <li
