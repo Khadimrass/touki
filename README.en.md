@@ -1,0 +1,94 @@
+# TOUKI: where to go with your passport
+
+[Français](README.md) | **English**
+
+TOUKI answers one question: "I leave from this city, that month, for so many days, with this budget. Where should I go?" It compares every country in the world for your passport and ranks destinations on four criteria: visa, budget, weather in the chosen month and safety.
+
+The idea comes from a Senegalese passport: with it, most comparison sites suggest countries you cannot enter without spending weeks on an embassy application. TOUKI starts from the passport, not from the destination.
+
+**Online, in English and in French: https://touki-gob8.onrender.com/?lang=en** (Render free plan: the first load can take a minute.)
+
+![Results: five ranked destinations and the distance rose](docs/resultats.png)
+
+The screenshots show the French version, run locally with the data of 22 December 2026.
+
+## What the site does
+
+- **A search sentence.** "I'm leaving from Istanbul in April for 7 days with 60,000 TRY in total", plus what you like (the sea, warm weather, cool weather, not too far).
+- **Five ranked destinations**, each with its flag, its rank and the detail of the four criteria.
+- **The distance rose**: each destination sits in its direction from the departure city, at its straight-line distance.
+- **The destination page**: visa rules, safety level and advisory date, highs for the twelve months, cost on the ground. The "Search flights" button queries Google Flights and adds the fare to the budget.
+- **A comparison** of three destinations side by side.
+- **Explanations** written by Gemini, then checked: every number in the sentence must come from the data, in both languages. Otherwise, a sentence built without AI replaces it.
+
+## The data
+
+All the data is public and rebuilt automatically by the **Données** workflow (every day, or by hand).
+
+| Criterion | Source | File |
+|---|---|---|
+| Visa | [Passport Index dataset](https://github.com/ilyankou/passport-index-dataset) | `touki/data/visas.json` |
+| Safety | [US Department of State](https://travel.state.gov/en/international-travel/travel-advisories.html), travel advisories | `touki/data/safety.json` |
+| Cost of living | World Bank: PPP conversion factor ([PA.NUS.PPP](https://data.worldbank.org/indicator/PA.NUS.PPP)) divided by the official exchange rate (PA.NUS.FCRF) | `touki/data/prices.json` |
+| Weather | [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api), daily readings 2022 to 2024 at the main airport | `touki/data/climate.json` |
+| Countries and airports | [mledoze/countries](https://github.com/mledoze/countries), [mwgg/Airports](https://github.com/mwgg/Airports) | `touki/data/countries.json` |
+| Exchange rates | European Central Bank, through [Frankfurter](https://www.frankfurter.app) | on the fly |
+| Flights | Google Flights, through [SerpApi](https://serpapi.com) | on request |
+
+Open-Meteo's free quota does not allow three years of readings for 192 countries in one go. The weather build is therefore incremental: each run fills in missing countries until the quota is reached, and `meta.json` lists what is left. All 192 countries have been covered since 22 December 2026.
+
+## Scoring rules
+
+Each criterion scores from 0 to 1. The ranking weighs them: visa 30%, budget 25%, weather 25%, safety 20%.
+
+- **Visa**: visa-free 1; electronic authorisation 0.9; visa on arrival 0.85; e-visa 0.75; embassy visa 0.2 (left out unless requested).
+- **Safety**: level 1 scores 1; level 2, 0.7; level 3, 0.3; level 4 is left out; no advisory, 0.5.
+- **Weather**: the average high of the month should fall between 20 and 29 °C (26 to 33 °C with "warm weather", 14 to 22 °C with "cool weather"); rainy days take away up to 70% of the score.
+- **Budget**: the cost of a day starts from a sourced reference, €23 on a small budget and €41 in comfort in Madagascar ([Le Mag Voyage](https://www.lemagvoyage.fr/madagascar/mois-moins-cher-partir-madagascar/)), adjusted to each country's price level. Up to 30% of the total budget on the ground: full marks; 80% or more: none. Flight distance counts for 30%.
+
+The rules are written in plain code in `touki/engine.py` and tested.
+
+## Two languages
+
+Each text is written in French and in English side by side, in the code that uses it (`t("français", "English")`), on the site as on the server. The API answers in English with `?langue=en`. Tests check that no French is left in an English answer and that both languages give the same ranking.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[React · TypeScript<br/>Vite, Tailwind] -- POST /api/recommend --> API[FastAPI]
+    API --> EN[engine.py<br/>four criteria]
+    API --> EX[explain.py<br/>Gemini + number check]
+    API --> FL[flights.py<br/>SerpApi, 6 h cache]
+    EN --> D[(touki/data<br/>JSON)]
+    WF[Données workflow<br/>GitHub Actions] -- rebuilds --> D
+```
+
+## Run it locally
+
+```bash
+# API (Python 3.12)
+pip install -e ".[dev]"
+export GEMINI_API_KEY=...     # optional: without a key, sentences are built without AI
+export SERPAPI_API_KEY=...    # optional: without a key, flight search is off
+uvicorn touki.api:app --reload
+
+# Site (Node 22)
+cd frontend && npm install && npm run dev
+```
+
+## Tests
+
+```bash
+pytest -q && ruff check .
+cd frontend && npm run lint && npm run typecheck && npm test
+```
+
+## Limits
+
+TOUKI helps you choose, it does not replace the embassy. Visa rules change: always check before you book. The cost on the ground is an estimate from a single reference and the national price level; the weather is that of the main airport, not of the whole country. For layovers and transit visas, use [Escale](https://github.com/Khadimrass/escale-).
+
+## Credits
+
+Logo: [Coupon icons created by Magnific – Flaticon](https://www.flaticon.com/fr/icones-gratuites/coupon).
+Flags: [flag-icons](https://github.com/lipis/flag-icons) (MIT licence).

@@ -1,10 +1,12 @@
 # TOUKI : où partir avec ton passeport
 
+**Français** | [English](README.en.md)
+
 TOUKI répond à une question simple : « Je pars de telle ville, tel mois, pour tant de jours, avec tel budget. Où aller ? » Il compare tous les pays du monde pour ton passeport et classe les destinations selon quatre critères : le visa, le budget, la météo du mois choisi et la sécurité.
 
 L'idée vient d'un passeport sénégalais : avec lui, la plupart des comparateurs proposent des pays où l'on ne peut pas entrer sans passer des semaines à l'ambassade. TOUKI part du passeport, pas de la destination.
 
-**En ligne : https://touki-gob8.onrender.com** (offre gratuite de Render : le premier chargement peut prendre une minute.)
+**En ligne, en français et en anglais : https://touki-gob8.onrender.com** (offre gratuite de Render : le premier chargement peut prendre une minute.)
 
 ![Résultats : cinq destinations classées et la rose des distances](docs/resultats.png)
 
@@ -49,6 +51,10 @@ Chaque critère donne une note de 0 à 1. Le classement les pondère : visa 30 %
 - **Budget** : le coût d'une journée part d'un repère sourcé, 23 € en petit budget et 41 € en confort à Madagascar ([Le Mag Voyage](https://www.lemagvoyage.fr/madagascar/mois-moins-cher-partir-madagascar/)), ajusté au niveau des prix de chaque pays. Jusqu'à 30 % du budget total sur place : note pleine ; 80 % et plus : note nulle. La distance du vol compte pour 30 %.
 
 Les règles sont écrites en clair dans `touki/engine.py` et testées.
+
+## Deux langues
+
+Chaque texte est écrit en français et en anglais côte à côte, là où il sert (`t("français", "English")`), sur le site comme sur le serveur. L'API répond en anglais avec `?langue=en`. Des tests vérifient qu'il ne reste pas de français dans une réponse anglaise et que les deux langues donnent le même classement.
 
 ## Architecture
 
