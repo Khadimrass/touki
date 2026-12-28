@@ -1,4 +1,5 @@
 import type { Options } from "./api";
+import { t } from "./langue";
 import { defaultSearch, type Search } from "./search";
 
 const KEY = "touki:search";
@@ -39,10 +40,12 @@ export function saveCompare(codes: string[]): void {
   }
 }
 
+const optionsKey = () => t("touki:options", "touki:options:en");
+
 /** Les listes de l'API (pays, monnaies…), pour afficher l'accueil sans attendre à la prochaine visite. */
 export function loadOptions(): Options | null {
   try {
-    const v = JSON.parse(localStorage.getItem("touki:options") || "null");
+    const v = JSON.parse(localStorage.getItem(optionsKey()) || "null");
     return v && [v.passports, v.origins, v.currencies, v.interests, v.months].every((x) => Array.isArray(x) && x.length > 0) ? (v as Options) : null;
   } catch {
     return null;
@@ -51,7 +54,7 @@ export function loadOptions(): Options | null {
 
 export function saveOptions(o: Options): void {
   try {
-    localStorage.setItem("touki:options", JSON.stringify(o));
+    localStorage.setItem(optionsKey(), JSON.stringify(o));
   } catch {
     /* navigation privée : on s'en passe */
   }

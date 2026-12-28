@@ -1,3 +1,4 @@
+import { langue, t } from "./langue";
 import type { Search } from "./search";
 
 export class ApiError extends Error {
@@ -9,9 +10,9 @@ export class ApiError extends Error {
 }
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(url, init);
+  const r = await fetch(langue() === "en" ? `${url}${url.includes("?") ? "&" : "?"}langue=en` : url, init);
   if (!r.ok) {
-    let msg = `Erreur ${r.status}`;
+    let msg = t(`Erreur ${r.status}`, `Error ${r.status}`);
     try {
       const body = await r.json();
       if (typeof body.detail === "string") msg = body.detail;
