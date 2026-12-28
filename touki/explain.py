@@ -12,11 +12,18 @@ import os
 import re
 import time
 
+from .langue import courante, t
+
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 _cache: dict[str, tuple[float, dict]] = {}
 CACHE_SECONDS = 24 * 3600
 _models: list[str] | None = None
 _EXCLUDED = ("image", "tts", "audio", "live", "embedding", "thinking", "exp", "robotics", "computer", "learnlm", "8b")
+
+
+def _mois(month: int) -> str:
+    return t(MONTHS, MONTHS_EN)[month - 1]
 
 
 def facts(r: dict, month: int) -> dict:
@@ -27,7 +34,7 @@ def facts(r: dict, month: int) -> dict:
         "distance_km": r["km"],
         "visa": c["visa"]["label"],
         "securite": c["safety"]["label"],
-        "meteo": f"{c['weather']['label']} en {MONTHS[month - 1]}",
+        "meteo": f"{c['weather']['label']} {t('en', 'in')} {_mois(month)}",
         "cout_par_jour_eur": round(c["budget"]["daily_eur"]) if c["budget"].get("daily_eur") is not None else None,
     }
 
@@ -35,6 +42,8 @@ def facts(r: dict, month: int) -> dict:
 def template(r: dict, month: int) -> str:
     """Phrases construites sans IA, à partir des mêmes faits."""
     c = r["criteria"]
+    if courante() == "en":
+        return _template_en(r, month)
     km = f"{r['km']:,}".replace(",", "\u202f")
     out = [f"{c['visa']['label']} pour ton passeport, à {km} km."]
     if c["safety"].get("level"):
@@ -46,7 +55,21 @@ def template(r: dict, month: int) -> str:
     return " ".join(out)
 
 
+def _template_en(r: dict, month: int) -> str:
+    c = r["criteria"]
+    out = [f"{c['visa']['label']} for your passport, {r['km']:,} km away."]
+    if c["safety"].get("level"):
+        out.append(f"Travel advisory: level {c['safety']['level']} of 4.")
+    if c["weather"].get("tmax") is not None:
+        out.append(f"In {_mois(month)}: {c['weather']['label']}.")
+    if c["budget"].get("daily_eur") is not None:
+        out.append(f"On the ground, about €{c['budget']['daily_eur']:.0f} a day.")
+    return " ".join(out)
+
+
 def numbers(text: str) -> set[str]:
+    if courante() == "en":
+        text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)  # 1,349 km : la virgule sépare les milliers
     return {n.replace(" ", "").replace(" ", "").replace(",", ".") for n in re.findall(r"\d[\d\s ]*(?:[.,]\d+)?", text)}
 
 
@@ -57,9 +80,16 @@ NUMBER_WORDS = re.compile(
 )
 
 
+NUMBER_WORDS_EN = re.compile(
+    r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen|"
+    r"twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?)\b",
+    re.I,
+)
+
+
 def grounded(text: str, fact: dict) -> bool:
     """Chaque nombre du texte doit figurer dans les faits, écrit en chiffres."""
-    if NUMBER_WORDS.search(text):
+    if t(NUMBER_WORDS, NUMBER_WORDS_EN).search(text):
         return False
     known = numbers(json.dumps(fact, ensure_ascii=False)) | {str(int(float(v))) for v in fact.values() if isinstance(v, int | float)}
     known |= {n.split(".")[0] for n in known}
@@ -112,6 +142,13 @@ Réponds uniquement en JSON : un objet dont les clés sont les codes de pays et 
 Faits :
 {faits}"""
 
+PROMPT_EN = """You help a traveller choose a destination. For each destination below, write one or two short sentences, in plain English, speaking to the traveller as "you", that explain why it suits them for {mois}.
+Rules: use only the facts given; write numbers as digits, exactly as they appear in the facts; add no figure, place or activity that is not there; no superlatives; do not repeat the country name at the start.
+Reply only in JSON: an object whose keys are the country codes and whose values are the texts.
+
+Facts:
+{faits}"""
+
 
 async def explain(results: list[dict], month: int, use_ai: bool = True) -> tuple[dict[str, str], str]:
     """Renvoie ({code: texte}, origine) où origine vaut « gemini », « mixte » ou « modele »."""
@@ -119,12 +156,14 @@ async def explain(results: list[dict], month: int, use_ai: bool = True) -> tuple
     if not use_ai or not os.environ.get("GEMINI_API_KEY") or not results:
         return base, "modele"
     all_facts = {r["code"]: facts(r, month) for r in results}
-    key = json.dumps([month, all_facts], sort_keys=True, ensure_ascii=False)
+    key = json.dumps([courante(), month, all_facts], sort_keys=True, ensure_ascii=False)
     hit = _cache.get(key)
     if hit and time.time() - hit[0] < CACHE_SECONDS:
         return hit[1]
     try:
-        answer = await _ask_gemini(PROMPT.format(mois=MONTHS[month - 1], faits=json.dumps(all_facts, ensure_ascii=False, indent=1)))
+        answer = await _ask_gemini(
+            t(PROMPT, PROMPT_EN).format(mois=_mois(month), faits=json.dumps(all_facts, ensure_ascii=False, indent=1))
+        )
     except Exception:  # noqa: BLE001 - toute panne de Gemini : on garde les phrases sans IA
         return base, "modele"
     out, from_ai = {}, 0

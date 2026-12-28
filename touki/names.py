@@ -4,6 +4,8 @@ Appliqués à la lecture des données (store.py), pour que la reconstruction quo
 Une ville absente d'ici garde son nom d'origine : il s'écrit pareil en français.
 """
 
+from .langue import t
+
 # Passeports présents dans Passport Index, mais pas dans les pays de destination (sans aéroport à eux)
 PASSPORTS_ONLY = {
     "AD": "Andorre",
@@ -78,13 +80,31 @@ CITIES = {
 }
 
 
+# En anglais, la source convient, sauf pour ces villes : elle nomme un quartier ou un nom ancien
+CITIES_EN = {"HK": "Hong Kong", "MO": "Macau", "KI": "Tarawa", "MN": "Ulaanbaatar"}
+PASSPORTS_ONLY_EN = {
+    "AD": "Andorra",
+    "LI": "Liechtenstein",
+    "MC": "Monaco",
+    "PS": "Palestine",
+    "SM": "San Marino",
+    "VA": "Vatican City",
+    "XK": "Kosovo",
+}
+
+
+def in_english(country: dict) -> dict:
+    code = country["code"]
+    return {**country, "city": CITIES_EN.get(code, country["city"]), "name": country["name_en"]}
+
+
 def in_french(country: dict) -> dict:
     """Le même pays, avec le nom français de sa ville."""
     code = country["code"]
     source, french = CITIES.get(code, (None, None))
     city = french if country["city"] == source else country["city"]
-    return {**country, "city": city, "name_fr": COUNTRIES.get(code, country["name_fr"])}
+    return {**country, "city": city, "name": COUNTRIES.get(code, country["name_fr"])}
 
 
 def passport(code: str, countries: dict[str, dict]) -> str:
-    return countries[code]["name_fr"] if code in countries else PASSPORTS_ONLY.get(code, code)
+    return countries[code]["name"] if code in countries else t(PASSPORTS_ONLY, PASSPORTS_ONLY_EN).get(code, code)

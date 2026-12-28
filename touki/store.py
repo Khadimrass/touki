@@ -7,7 +7,8 @@ import math
 from functools import lru_cache
 from pathlib import Path
 
-from .names import in_french
+from .langue import Langue, courante
+from .names import in_english, in_french
 
 DATA = Path(__file__).resolve().parent / "data"
 
@@ -17,9 +18,14 @@ def _read(name: str, default):
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
 
 
-@lru_cache(maxsize=1)
 def countries() -> dict[str, dict]:
-    return {c["code"]: in_french(c) for c in _read("countries.json", [])}
+    return _countries(courante())
+
+
+@lru_cache(maxsize=2)
+def _countries(langue: Langue) -> dict[str, dict]:
+    nommer = in_english if langue == "en" else in_french
+    return {c["code"]: nommer(c) for c in _read("countries.json", [])}
 
 
 @lru_cache(maxsize=1)
@@ -48,7 +54,7 @@ def meta() -> dict:
 
 
 def reload() -> None:
-    for f in (countries, visas, safety, prices, climate, meta):
+    for f in (_countries, visas, safety, prices, climate, meta):
         f.cache_clear()
 
 

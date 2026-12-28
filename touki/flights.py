@@ -11,6 +11,8 @@ from datetime import date
 
 import httpx
 
+from .langue import t
+
 API_URL = "https://serpapi.com/search.json"
 CACHE_SECONDS = 6 * 3600
 DAILY_LIMIT = int(os.environ.get("FLIGHTS_DAILY_LIMIT", "10"))
@@ -50,16 +52,21 @@ def parse(data: dict) -> list[dict]:
 async def search(origin: str, destination: str, outbound: str, inbound: str | None, currency: str) -> dict:
     for d in filter(None, [outbound, inbound]):
         if date.fromisoformat(d) < date.today():
-            raise FlightsError(f"La date {d} est passée.")
+            raise FlightsError(t(f"La date {d} est passée.", f"The date {d} is in the past."))
     key = f"{origin}-{destination}-{outbound}-{inbound}-{currency}"
     hit = _cache.get(key)
     if hit and time.time() - hit[0] < CACHE_SECONDS:
         return hit[1]
     if not available():
-        raise FlightsError("La recherche de vols n'est pas configurée sur ce serveur.")
+        raise FlightsError(t("La recherche de vols n'est pas configurée sur ce serveur.", "Flight search is not set up on this server."))
     today = date.today().isoformat()
     if _daily.get(today, 0) >= DAILY_LIMIT:
-        raise FlightsError("Limite quotidienne de recherches de vols atteinte (quota gratuit). Réessaie demain.")
+        raise FlightsError(
+            t(
+                "Limite quotidienne de recherches de vols atteinte (quota gratuit). Réessaie demain.",
+                "Daily limit of flight searches reached (free quota). Try again tomorrow.",
+            )
+        )
     params = {
         "engine": "google_flights",
         "departure_id": origin,
@@ -67,7 +74,7 @@ async def search(origin: str, destination: str, outbound: str, inbound: str | No
         "outbound_date": outbound,
         "type": "1" if inbound else "2",
         "currency": currency,
-        "hl": "fr",
+        "hl": t("fr", "en"),
         "api_key": os.environ["SERPAPI_API_KEY"],
     }
     if inbound:
@@ -76,9 +83,11 @@ async def search(origin: str, destination: str, outbound: str, inbound: str | No
         resp = await client.get(API_URL, params=params)
     _daily[today] = _daily.get(today, 0) + 1
     if resp.status_code == 429:
-        raise FlightsError("Quota de recherches de vols épuisé pour ce mois.")
+        raise FlightsError(t("Quota de recherches de vols épuisé pour ce mois.", "Flight search quota used up for this month."))
     if resp.status_code >= 400:
-        raise FlightsError(f"Google Flights n'a pas répondu ({resp.status_code}).")
+        raise FlightsError(
+            t(f"Google Flights n'a pas répondu ({resp.status_code}).", f"Google Flights did not answer ({resp.status_code}).")
+        )
     offers = parse(resp.json())
     result = {
         "origin": origin,

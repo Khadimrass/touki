@@ -8,11 +8,12 @@ from collections import defaultdict, deque
 from datetime import date
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
-from . import engine, explain, flights, names, store
+from . import engine, explain, flights, langue, names, store
+from .langue import t
 from .rates import convert, eur_rates
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,7 +22,7 @@ CURRENCIES = ["TRY", "EUR", "USD", "XOF", "MAD", "GBP", "CHF", "MGA"]
 RATE_LIMIT = int(os.environ.get("RECOMMEND_RATE_LIMIT", "30"))
 _hits: dict[str, deque] = defaultdict(deque)
 
-app = FastAPI(title="TOUKI", version="1.0")
+app = FastAPI(title="TOUKI", version="1.0", dependencies=[Depends(langue.choisir)])
 
 
 class Search(BaseModel):
@@ -65,7 +66,10 @@ def _check_rate(request: Request) -> None:
     while q and now - q[0] > 600:
         q.popleft()
     if len(q) >= RATE_LIMIT:
-        raise HTTPException(429, "Trop de recherches d'affilée. Réessaie dans quelques minutes.")
+        raise HTTPException(
+            429,
+            t("Trop de recherches d'affilée. Réessaie dans quelques minutes.", "Too many searches in a row. Try again in a few minutes."),
+        )
     q.append(now)
 
 
@@ -73,12 +77,12 @@ def _airport(code: str) -> dict:
     for c in store.countries().values():
         if c["airport"]["code"] == code:
             return {**c["airport"], "city": c["city"], "country": c["code"]}
-    raise HTTPException(422, f"Aéroport de départ inconnu : {code}")
+    raise HTTPException(422, t(f"Aéroport de départ inconnu : {code}", f"Unknown departure airport: {code}"))
 
 
 def _passport(code: str) -> None:
     if code not in store.visas():
-        raise HTTPException(422, f"Passeport inconnu : {code}")
+        raise HTTPException(422, t(f"Passeport inconnu : {code}", f"Unknown passport: {code}"))
 
 
 async def _query(s: Search) -> tuple[engine.Query, dict]:
@@ -113,7 +117,7 @@ def _sources() -> dict:
     out = {}
     for key, (title, url) in engine.SOURCES.items():
         built = meta.get({"climate": "climate", "prices": "prices", "safety": "safety", "visa": "visas"}.get(key, ""), {})
-        out[key] = {"title": title, "url": url, "built_on": built.get("built_on")}
+        out[key] = {"title": t(title, engine.SOURCES_EN.get(key, title)), "url": url, "built_on": built.get("built_on")}
     return out
 
 
@@ -137,15 +141,15 @@ def options():
     cs = store.countries()
     passports = sorted(({"code": p, "name": names.passport(p, cs)} for p in store.visas()), key=lambda x: explain_fold(x["name"]))
     origins = sorted(
-        ({"code": c["airport"]["code"], "city": c["city"], "country": c["name_fr"], "country_code": c["code"]} for c in cs.values()),
+        ({"code": c["airport"]["code"], "city": c["city"], "country": c["name"], "country_code": c["code"]} for c in cs.values()),
         key=lambda x: explain_fold(x["city"]),
     )
     return {
         "passports": passports,
         "origins": origins,
         "currencies": CURRENCIES,
-        "interests": [{"code": k, "label": v} for k, v in engine.INTERESTS.items()],
-        "months": engine.MONTHS,
+        "interests": [{"code": k, "label": t(*v)} for k, v in engine.INTERESTS.items()],
+        "months": engine.months(),
     }
 
 
@@ -165,7 +169,7 @@ async def recommend(s: Search, request: Request):
         r["why"] = texts[r["code"]]
     return {
         "origin": {**q.home_airport},
-        "month": engine.MONTHS[s.month - 1],
+        "month": engine.months()[s.month - 1],
         "results": results,
         "explanations": origin,
         "rates": {"date": rates["date"], "live": rates["live"]},
@@ -180,7 +184,7 @@ async def preview(s: Search):
     keep = ("code", "name", "city", "km", "bearing")
     return {
         "origin": {"city": q.home_airport["city"]},
-        "month": engine.MONTHS[s.month - 1],
+        "month": engine.months()[s.month - 1],
         "results": [{**{k: r[k] for k in keep}, "visa": r["criteria"]["visa"]["label"]} for r in engine.rank(q, s.limit)],
     }
 
@@ -190,7 +194,9 @@ async def destination(code: str, s: Search):
     q, rates = await _query(s)
     r = engine.evaluate(code.upper(), q)
     if not r:
-        raise HTTPException(404, "Cette destination n'est pas proposée pour ce profil.")
+        raise HTTPException(
+            404, t("Cette destination n'est pas proposée pour ce profil.", "This destination is not offered for this profile.")
+        )
     _money(r, s, rates)
     texts, origin = await explain.explain([r], s.month)
     r["why"] = texts[r["code"]]
@@ -200,7 +206,7 @@ async def destination(code: str, s: Search):
         "explanations": origin,
         "climate": clim,
         "origin": {**q.home_airport},
-        "month": engine.MONTHS[s.month - 1],
+        "month": engine.months()[s.month - 1],
         "rates": {"date": rates["date"], "live": rates["live"]},
         "sources": _sources(),
     }
