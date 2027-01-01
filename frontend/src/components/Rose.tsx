@@ -19,7 +19,7 @@ export function Rose({ from, results }: { from: string; results: Place[] }) {
         ))}
         <path d={`M${CENTER} 20 V400 M20 ${CENTER} H400`} />
       </g>
-      <g fontFamily="DM Mono, monospace" fontSize="11" fill="#9FB0D4">
+      <g fontFamily="DM Mono, monospace" fontSize="12" fill="#9FB0D4">
         {rings.map((g) => (
           <text key={g.km} x={CENTER + 4} y={CENTER - g.r + 3}>
             {num(g.km)} km
@@ -51,19 +51,26 @@ export function Rose({ from, results }: { from: string; results: Place[] }) {
 type Box = { x0: number; x1: number; y0: number; y1: number };
 const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-/** Place les noms au-dessus des points, en les décalant vers le bas tant qu'ils se chevauchent. */
+/** Place chaque nom près de son point : au-dessus ou en dessous, à droite ou à gauche, là où il ne cache rien. */
 export function placeLabels(results: Place[], max: number) {
-  // L'étiquette du point de départ occupe déjà le centre.
-  const taken: Box[] = [{ x0: CENTER - 40, x1: CENTER + 40, y0: CENTER + 10, y1: CENTER + 28 }];
-  return results.map((r) => {
-    const p = rosePoint(r.bearing, r.km, max, RADIUS, CENTER);
-    const anchor: "start" | "end" = p.x > CENTER + 60 ? "end" : "start";
-    const width = r.city.length * 7.6;
-    const tx = anchor === "end" ? p.x - 10 : p.x + 10;
-    let ty = p.y - 10;
-    const box = (y: number): Box => ({ x0: anchor === "end" ? tx - width : tx, x1: anchor === "end" ? tx : tx + width, y0: y - 13, y1: y + 3 });
-    for (let k = 0; k < 12 && taken.some((other) => overlaps(other, box(ty))); k++) ty += 17;
-    taken.push(box(ty));
-    return { code: r.code, city: r.city, x: p.x, y: p.y, tx, ty, anchor };
+  const spots = results.map((r) => rosePoint(r.bearing, r.km, max, RADIUS, CENTER));
+  // Un nom ne recouvre ni un autre nom, ni un point, ni celui du départ, déjà sous le centre.
+  const taken: Box[] = [
+    { x0: CENTER - 30, x1: CENTER + 30, y0: CENTER + 10, y1: CENTER + 28 },
+    ...[{ x: CENTER, y: CENTER }, ...spots].map(({ x, y }) => ({ x0: x - 7, x1: x + 7, y0: y - 7, y1: y + 7 })),
+  ];
+  return results.map((r, i) => {
+    const p = spots[i];
+    const width = r.city.length * 7.6 + 6;
+    const at = (right: boolean, dy: number) => {
+      const tx = right ? p.x + 10 : p.x - 10;
+      const ty = p.y + dy;
+      return { tx, ty, anchor: right ? ("start" as const) : ("end" as const), box: { x0: right ? tx : tx - width, x1: right ? tx + width : tx, y0: ty - 13, y1: ty + 3 } };
+    };
+    const first = p.x <= CENTER + 60;
+    const tries = [-10, 20, -27, 37, 54, 71, 88].flatMap((dy) => [at(first, dy), at(!first, dy)]);
+    const free = tries.find(({ box }) => box.x0 >= 0 && box.x1 <= SIZE && !taken.some((other) => overlaps(other, box))) ?? tries[0];
+    taken.push(free.box);
+    return { code: r.code, city: r.city, x: p.x, y: p.y, tx: free.tx, ty: free.ty, anchor: free.anchor };
   });
 }

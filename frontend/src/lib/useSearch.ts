@@ -12,6 +12,6 @@ export function useSearch() {
   return { search, qs };
 }
 
-const WORDS = ["Aucun endroit", "Un endroit", "Deux endroits", "Trois endroits", "Quatre endroits", "Cinq endroits", "Six endroits", "Sept endroits", "Huit endroits", "Neuf endroits", "Dix endroits"];
-const WORDS_EN = ["No place", "One place", "Two places", "Three places", "Four places", "Five places", "Six places", "Seven places", "Eight places", "Nine places", "Ten places"];
-export const countWord = (n: number) => t(WORDS, WORDS_EN)[n] ?? t(`${n} endroits`, `${n} places`);
+const WORDS = ["Aucune destination", "Une destination", "Deux destinations", "Trois destinations", "Quatre destinations", "Cinq destinations", "Six destinations", "Sept destinations", "Huit destinations", "Neuf destinations", "Dix destinations"];
+const WORDS_EN = ["No destination", "One destination", "Two destinations", "Three destinations", "Four destinations", "Five destinations", "Six destinations", "Seven destinations", "Eight destinations", "Nine destinations", "Ten destinations"];
+export const countWord = (n: number) => t(WORDS, WORDS_EN)[n] ?? t(`${n} destinations`, `${n} destinations`);

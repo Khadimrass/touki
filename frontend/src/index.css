@@ -24,6 +24,8 @@
   --color-jade: #0f8b6c;
   --color-done: #0b7a5e;
   --color-slate: #9aa6bf;
+  --color-stay: #6f8fc9;
+  --color-over: #8a1c1c;
   --color-night-line: #3b4c77;
   --color-night-text: #c9d3e8;
   --color-night-soft: #9fb0d4;
@@ -547,7 +549,7 @@ button.key:active {
 }
 .langues button {
   position: relative;
-  min-width: 44px;
+  min-width: 40px;
   height: 42px;
   padding: 0;
   border: 0;

@@ -13,9 +13,9 @@ export function MiniFlag({ code }: { code: string }) {
 /** Le drapeau du pays et son rang dans le classement. Le nom est écrit à côté : l'image n'est pas lue deux fois. */
 export function RankedFlag({ code, rank }: { code: string; rank: number }) {
   return (
-    <span className="relative block">
-      <img src={flagUrl(code)} alt="" width={84} height={63} className="block aspect-[4/3] h-auto w-full rounded-lg border border-line bg-white object-cover md:rounded-xl" />
-      <span className="absolute -top-2 -left-2 flex size-6 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white ring-2 ring-card md:size-7 md:text-[14px]">
+    <span className="relative block flex-none">
+      <img src={flagUrl(code)} alt="" width={76} height={57} className="block h-[57px] w-[76px] rounded-lg border border-line bg-white object-cover" />
+      <span className="absolute -top-2 -left-2 flex size-7 items-center justify-center rounded-full bg-ink text-[14px] font-bold text-white ring-2 ring-card">
         <span className="sr-only">{t("Rang", "Rank")} </span>
         {rank}
       </span>

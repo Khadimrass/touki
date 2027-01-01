@@ -87,9 +87,13 @@ export function tripDates(month: number, days: number, today = new Date()): { ou
   return { outbound: iso(out), inbound: iso(back) };
 }
 
+/** Une phrase placée après deux points : « À savoir : il pleut ». Un sigle garde ses capitales. */
+export const afterColon = (text: string) => (/^\p{Lu}\p{Lu}/u.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1));
+
 const [FR, EN] = ["fr-FR", "en-GB"].map((l) => new Intl.NumberFormat(l, { maximumFractionDigits: 0 }));
 export const num = (n: number) => t(FR, EN).format(n);
-export const money = (n: number, currency: string) => `${num(n)} ${currency}`;
+/** Une espace insécable : la monnaie ne passe jamais seule à la ligne. */
+export const money = (n: number, currency: string) => `${num(n)}\u00a0${currency}`;
 /** La virgule en français, le point en anglais. */
 export const decimal = (n: number) => t(String(n).replace(".", ","), String(n));
 export const daysText = (n: number) => t(`${n} jours`, `${n} days`);
@@ -99,7 +103,8 @@ export const parseAmount = (text: string) => Number(text.replace(/\s/g, "").repl
 
 export function longDate(isoDate: string): string {
   const [y, m, d] = isoDate.split("-").map(Number);
-  return new Intl.DateTimeFormat(t("fr-FR", "en-GB"), { day: "numeric", month: "long", year: "numeric" }).format(new Date(y, m - 1, d));
+  const text = new Intl.DateTimeFormat(t("fr-FR", "en-GB"), { day: "numeric", month: "long", year: "numeric" }).format(new Date(y, m - 1, d));
+  return langue() === "fr" ? text.replace(/^1 /, "1er ") : text;
 }
 
 /** Position d'une destination sur la rose des distances (nord en haut, cap en degrés). */

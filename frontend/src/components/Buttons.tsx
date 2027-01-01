@@ -37,8 +37,8 @@ export function CompareButton({ name, on, full, onToggle, className = "" }: { na
   );
 }
 
-/** Une préférence à cocher, en pastille : une coche apparaît quand elle est choisie. */
-export function Pill({ label, on, onChange }: { label: string; on: boolean; onChange: () => void }) {
+/** Une préférence à cocher, en pastille : une coche apparaît quand elle est choisie. `box` : la case se voit aussi vide. */
+export function Pill({ label, on, onChange, box = false }: { label: string; on: boolean; onChange: () => void; box?: boolean }) {
   return (
     <label
       className={`relative inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] px-5.25 py-2 text-[16px] font-semibold transition-[background-color,border-color,color,transform] duration-150 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-saffron active:scale-[0.97] ${
@@ -46,6 +46,7 @@ export function Pill({ label, on, onChange }: { label: string; on: boolean; onCh
       }`}
     >
       <input type="checkbox" checked={on} onChange={onChange} className="sr-only" />
+      {box && !on && <span className="size-5 flex-none rounded-[5px] border-2 border-slate" aria-hidden="true" />}
       <span className={`grid transition-[grid-template-columns,opacity] duration-200 ${on ? "grid-cols-[1fr] opacity-100" : "-mr-2 grid-cols-[0fr] opacity-0"}`} aria-hidden="true">
         <span className="overflow-hidden text-saffron">
           <DrawnCheck />
@@ -61,11 +62,11 @@ export function Segmented<T extends string>({ name, legend, value, options, onCh
   return (
     <fieldset className="m-0 flex flex-wrap items-center gap-3.25 border-0 p-0">
       <legend className="float-left mr-1.25 font-semibold text-soft">{legend}</legend>
-      <div className="flex rounded-xl bg-card p-1.25">
+      <div className="flex rounded-xl bg-card p-1.25 max-md:w-full">
         {options.map(([v, label]) => (
           <label
             key={v}
-            className={`relative inline-flex min-h-10 cursor-pointer items-center rounded-lg px-5.25 font-semibold transition-colors duration-150 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-saffron ${
+            className={`relative inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-5.25 max-md:flex-1 max-md:px-2 font-semibold transition-colors duration-150 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-saffron ${
               value === v ? "bg-ink text-white" : "text-soft hover:text-ink"
             }`}
           >

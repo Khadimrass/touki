@@ -6,7 +6,7 @@ afterEach(() => changerLangue("fr"));
 it("écrit les lieux, les mois et les nombres en anglais", () => {
   changerLangue("en");
   expect([de("Istanbul"), at("Cairo"), direction(85)]).toEqual(["from Istanbul", "in Cairo", "to the east"]);
-  expect([months()[3], daysText(7), money(60000, "TRY")]).toEqual(["April", "7 days", "60,000 TRY"]);
+  expect([months()[3], daysText(7), money(60000, "TRY")]).toEqual(["April", "7 days", "60,000\u00a0TRY"]);
 });
 
 it("lit un budget écrit à la française ou à l'anglaise", () => {

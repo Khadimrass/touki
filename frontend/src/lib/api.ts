@@ -51,6 +51,12 @@ export type BudgetCriterion = {
   share?: number;
   daily?: number;
   onsite?: number;
+  flight: number;
+  /** Un prix vu sur Google Flights pour ce trajet, ou un calcul selon la distance */
+  flight_kind: "releve" | "estimation";
+  total?: number;
+  /** null : coût sur place inconnu */
+  fits: boolean | null;
 };
 
 export type Result = {
@@ -62,6 +68,7 @@ export type Result = {
   bearing: number;
   score: number;
   why: string;
+  note: string;
   criteria: { visa: VisaCriterion; budget: BudgetCriterion; weather: WeatherCriterion; safety: SafetyCriterion };
 };
 
@@ -71,8 +78,10 @@ type Common = {
   explanations: "gemini" | "mixte" | "modele";
   rates: { date: string; live: boolean };
   sources: Sources;
+  /** D'où vient le prix des vols du classement, et son erreur moyenne */
+  flights: { collected_on: string | null; outbound: string | null; routes: number; error: number | null };
 };
-export type Recommendation = Common & { results: Result[] };
+export type Recommendation = Common & { results: Result[]; within_budget: boolean };
 export type Place = Pick<Result, "code" | "name" | "city" | "km" | "bearing">;
 export type Preview = { origin: { city: string }; month: string; results: (Place & { visa: string })[] };
 export type Climate = { tmax: (number | null)[]; precip: number[]; wet_days: number[] };
