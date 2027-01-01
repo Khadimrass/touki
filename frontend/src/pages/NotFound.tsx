@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { Header } from "../components/Layout";
 import { t } from "../lib/langue";
+import { useTitle } from "../lib/useTitle";
 
 export function NotFound() {
+  useTitle(t("Page introuvable", "Page not found"));
   return (
     <>
       <Header nav />

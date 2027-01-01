@@ -4,10 +4,13 @@ import { ClimateChart } from "../components/ClimateChart";
 import { DrawnCheck } from "../components/Buttons";
 import { Icon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
+import { PriceBox } from "../components/PriceBox";
 import { api, type Destination as Dest, type Flights, type VisaCriterion } from "../lib/api";
-import { at, de, decimal, longDate, money, num, tripDates } from "../lib/search";
+import { afterColon, at, de, decimal, longDate, money, num, tripDates } from "../lib/search";
+import { flightLabel, leftText } from "../lib/trip";
 import { useSearch } from "../lib/useSearch";
 import { langue, t } from "../lib/langue";
+import { useTitle } from "../lib/useTitle";
 
 const ESCALE = "https://escale-yyz2.onrender.com/";
 
@@ -38,6 +41,8 @@ export default function Destination() {
 
   const found = Boolean(flights.data?.offers.length);
   const d = q.data;
+  const name = d?.name ?? early?.name;
+  useTitle(name && d ? t(`${name} en ${d.month}`, `${name} in ${d.month}`) : name);
   return (
     <>
       <Header>
@@ -49,7 +54,7 @@ export default function Destination() {
           {t("Comparer", "Compare")}
         </Link>
       </Header>
-      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-8.5 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-13.75">
+      <main id="contenu" className="mx-auto flex w-full max-w-[1180px] flex-1 flex-col gap-8.5 px-4 pt-8.5 pb-13.75 md:px-13.75 md:pt-13.75">
         {q.isPending && early && (
           <section className="fiche flex flex-col gap-3.25">
             <p className="m-0 font-mono text-[15px] text-soft">{early.line}</p>
@@ -67,6 +72,12 @@ export default function Destination() {
                 </p>
                 <h1 className="m-0 font-display text-[52px] leading-[0.95] font-semibold tracking-[-0.04em] md:text-[80px]">{d.name}</h1>
                 {d.why && <p className="m-0 max-w-[680px] text-[18px] leading-[1.55] md:text-[19px]">{d.why}</p>}
+                {d.note && (
+                  <p className="m-0 max-w-[680px] text-[16px] leading-normal text-soft">
+                    {t("À savoir : ", "Good to know: ")}
+                    {afterColon(d.note)}
+                  </p>
+                )}
               </div>
               <div className="flex flex-[1_1_320px] flex-col gap-3.25">
                 <button
@@ -148,46 +159,24 @@ const Source = ({ children }: { children: React.ReactNode }) => <p className="m-
 
 function Budget({ d, f, days, budget, currency }: { d: Dest; f?: Flights; days: number; budget: number; currency: string }) {
   const b = d.criteria.budget;
-  const flight = f?.offers[0]?.price;
-  const total = b.onsite != null && flight != null ? b.onsite + flight : null;
+  const today = f?.offers[0]?.price;
+  const flight = today ?? b.flight;
+  const label = today != null ? t("Vol, prix du jour", "Flight, today's price") : flightLabel(b);
+  const total = b.onsite != null ? b.onsite + flight : undefined;
+  const left = leftText({ ...b, total, flight_kind: today != null ? "releve" : b.flight_kind }, budget, currency);
   return (
     <Card title={t(`Budget pour ${days} jours`, `Budget for ${days} days`)} wide>
-      {b.onsite == null ? (
-        <p className="m-0 text-[16px] font-semibold">{t("La Banque mondiale ne publie pas de niveau des prix pour ce pays : le coût sur place est inconnu.", "The World Bank publishes no price level for this country: the cost on the ground is unknown.")}</p>
-      ) : (
-        <div className="flex flex-wrap items-baseline gap-x-8.5 gap-y-2">
-          <p className="m-0 font-mono text-[26px] font-medium md:text-[30px]">{money(total ?? b.onsite, currency)}</p>
-          <p className="m-0 max-w-[640px] text-[15px] leading-normal">
-            {total != null ? (
-              <>
-                {t("Vol aller-retour", "Return flight")} <Mono>{money(flight!, currency)}</Mono> {t("+ sur place", "+ on the ground")} <Mono>{money(b.daily!, currency)}</Mono> {t("par jour.", "a day.")}{" "}
-                {budget - total >= 0 ? (
-                  <>
-                    {t("Il te reste", "You have")} <Mono>{money(budget - total, currency)}</Mono> {t(`sur tes ${money(budget, currency)}.`, `left out of your ${money(budget, currency)}.`)}
-                  </>
-                ) : (
-                  <>
-                    {t("Il manque", "You are")} <Mono>{money(total - budget, currency)}</Mono> {t(`par rapport à tes ${money(budget, currency)}.`, `over your ${money(budget, currency)}.`)}
-                  </>
-                )}
-              </>
-            ) : (
-              <>
-                {t("Sur place seulement : environ", "On the ground only: about")} <Mono>{money(b.daily!, currency)}</Mono>{" "}
-                {t("par jour, d'après le niveau des prix calculé par la Banque mondiale. Cherche les vols pour avoir le total.", "a day, based on World Bank price levels. Search flights to get the total.")}
-              </>
-            )}
-          </p>
-        </div>
-      )}
+      <div className="max-w-[560px]">
+        <PriceBox flight={flight} label={label} onsite={b.onsite} days={days} total={total} left={left} budget={budget} currency={currency} />
+      </div>
+      {b.onsite == null && <p className="m-0 text-[16px]">{t("La Banque mondiale ne publie pas de niveau des prix fiable pour ce pays : le coût sur place est inconnu.", "The World Bank publishes no reliable price level for this country: the cost on the ground is unknown.")}</p>}
+      {today == null && <p className="m-0 text-[15px]">{t("Cherche les vols pour remplacer ce prix par celui du jour.", "Search flights to replace this price with today's.")}</p>}
       <Source>
         {t("Repère : 23 € par jour en petit budget et 41 € en confort à Madagascar (Le Mag Voyage), ajusté au niveau des prix de chaque pays.", "Reference: €23 a day on a small budget and €41 in comfort in Madagascar (Le Mag Voyage), adjusted to each country's price level.")}
       </Source>
     </Card>
   );
 }
-
-const Mono = ({ children }: { children: React.ReactNode }) => <span className="font-mono">{children}</span>;
 
 function FlightList({ f, error }: { f?: Flights; error: unknown }) {
   if (!f) return <Failure error={error} />;

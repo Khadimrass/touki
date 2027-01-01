@@ -3,6 +3,7 @@ import { Header, Loading } from "../components/Layout";
 import { api } from "../lib/api";
 import { longDate } from "../lib/search";
 import { langue, t } from "../lib/langue";
+import { useTitle } from "../lib/useTitle";
 
 const USE_EN: Record<string, string> = {
   visa: "The entry rules for each passport and each country: visa-free (and for how many days), online authorisation, visa on arrival, e-visa or embassy.",
@@ -20,11 +21,12 @@ const USE: Record<string, string> = {
 };
 
 export default function Sources() {
+  useTitle(t("Sources et méthode", "Sources and method"));
   const q = useQuery({ queryKey: ["sources", langue()], queryFn: api.sources });
   return (
     <>
       <Header nav />
-      <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-1 flex-col gap-8.5 px-5.25 pt-13.75 pb-13.75 md:px-13.75">
+      <main id="contenu" className="mx-auto flex w-full max-w-[900px] flex-1 flex-col gap-8.5 px-4 pt-8.5 pb-13.75 md:px-13.75">
         <div className="flex flex-col gap-3.25">
           <h1 className="m-0 font-display text-[40px] font-semibold tracking-[-0.03em] md:text-[52px]">{t("Sources et méthode", "Sources and method")}</h1>
           <p className="m-0 text-[18px] leading-relaxed">
