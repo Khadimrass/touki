@@ -1,19 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { SearchChips } from "../components/Chips";
 import { CompareButton } from "../components/Buttons";
-import { RankedFlag } from "../components/Flag";
+import { flagUrl, RankedFlag } from "../components/Flag";
 import { Icon } from "../components/Icon";
 import { Failure, Header, Loading } from "../components/Layout";
 import { MorphLink } from "../components/MorphLink";
+import { PriceBox } from "../components/PriceBox";
 import { Rose } from "../components/Rose";
+import { SearchSummary } from "../components/SearchSummary";
 import { api, type Recommendation, type Result } from "../lib/api";
-import { de, longDate, money, num } from "../lib/search";
+import { afterColon, de, longDate, money, num, type Search, toParams } from "../lib/search";
 import { loadCompare, saveCompare } from "../lib/storage";
+import { flightLabel, leftText, wayOut } from "../lib/trip";
 import { useOptions } from "../lib/useOptions";
 import { countWord, useSearch } from "../lib/useSearch";
 import { langue, t } from "../lib/langue";
+import { useTitle } from "../lib/useTitle";
 
 export function Results() {
   const { search, qs } = useSearch();
@@ -45,42 +48,41 @@ export function Results() {
 
   const month = options.months[search.month - 1] ?? "";
   const data = rec.data;
+  const short = data && !data.within_budget ? wayOut(data.results) : null;
+  const nameOf = (code: string) => options.origins.find((o) => o.country_code === code)?.country ?? code;
+  useTitle(t(`Où partir en ${month}`, `Where to go in ${month}`));
 
   return (
     <>
-      <Header>
-        <SearchChips s={search} options={options} />
+      <Header wide>
+        <SearchSummary s={search} options={options} />
       </Header>
-      <div id="contenu" className="mx-auto flex w-full max-w-[1344px] flex-1 flex-wrap gap-8.5 px-5.25 pt-8.5 pb-13.75 md:px-13.75 md:pt-13.75">
-        <section aria-labelledby="res-title" className="flex min-w-0 flex-[999_1_640px] flex-col gap-3.25">
+      <main id="contenu" className={`mx-auto flex w-full flex-1 flex-col gap-8.5 px-4 pt-7 pb-13.75 md:px-13.75 md:pt-10 xl:flex-row xl:items-start ${short ? "max-w-[920px]" : "max-w-[1344px]"}`}>
+        <section aria-labelledby="res-title" className="flex min-w-0 flex-1 flex-col gap-3.25 md:gap-4">
           {rec.isPending && <Waiting />}
           {rec.isError && <Failure error={rec.error} action={<Link to="/">{t("Modifier la recherche", "Edit the search")}</Link>} />}
-          {data && (
+          {data && data.results.length === 0 && (
             <>
-              <div className="flex flex-wrap items-baseline gap-3.25">
-                <h1 id="res-title" className="m-0 font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.02em] md:text-[40px]">
-                  {data.results.length ? t(`${countWord(data.results.length)} qui te ${data.results.length > 1 ? "vont" : "va"} en ${data.month}`, `${countWord(data.results.length)} that ${data.results.length > 1 ? "suit" : "suits"} you in ${data.month}`) : t(`Rien ne passe tous les filtres en ${data.month}`, `Nothing passes every filter in ${data.month}`)}
-                </h1>
-                {data.results.length > 0 && <span className="text-[15px] text-soft">{t("classés selon tes quatre critères", "ranked on your four criteria")}</span>}
-              </div>
-              {data.results.length === 0 ? (
-                <Empty />
-              ) : (
-                <>
-                  <ol className="m-0 flex list-none flex-col gap-3.25 p-0">
-                    {data.results.map((r, i) => (
-                      <Card key={r.code} r={r} rank={i + 1} qs={qs} month={month} from={data.origin.city} currency={search.currency} days={search.days} compared={compare.includes(r.code)} compareFull={compare.length >= 3} onCompare={() => toggleCompare(r.code)} />
-                    ))}
-                  </ol>
-                  <Notes data={data} />
-                </>
-              )}
+              <Title>{t(`Rien ne passe tous les filtres en ${data.month}`, `Nothing passes every filter in ${data.month}`)}</Title>
+              <Empty />
+            </>
+          )}
+          {data && short && <TooShort data={data} way={short} search={search} qs={qs} />}
+          {data && data.results.length > 0 && !short && (
+            <>
+              <Intro data={data} search={search} />
+              <ol className="m-0 flex list-none flex-col gap-3.25 p-0 md:gap-4">
+                {data.results.map((r, i) => (
+                  <Card key={r.code} r={r} rank={i + 1} qs={qs} search={search} month={month} from={data.origin.city} compared={compare.includes(r.code)} compareFull={compare.length >= 3} onCompare={() => toggleCompare(r.code)} />
+                ))}
+              </ol>
+              <Notes data={data} />
             </>
           )}
         </section>
 
-        {data && data.results.length > 0 && (
-          <aside aria-labelledby="rose-title" className="flex flex-[1_1_420px] flex-col gap-3.25 self-start rounded-3xl bg-ink p-5.25 text-white md:p-5.25">
+        {data && data.results.length > 0 && !short && (
+          <aside aria-labelledby="rose-title" className="flex flex-col gap-3.25 rounded-[20px] bg-ink p-5.25 text-white xl:w-[420px] xl:flex-none">
             <div className="flex items-center gap-3.25">
               <Icon name="globe" size={22} stroke="#F4A300" width={2} />
               <h2 id="rose-title" className="m-0 font-display text-[22px] font-semibold">
@@ -94,21 +96,25 @@ export function Results() {
               <p className="m-0 text-[15px] leading-normal text-night-text">
                 {t(`Chaque destination est placée dans sa direction depuis ${data.origin.city}, à sa distance à vol d'oiseau.`, `Each destination sits in its direction from ${data.origin.city}, at its straight-line distance.`)}
               </p>
-              <Rose from={data.origin.city} results={data.results} />
-              <p className="m-0 text-[13px] text-night-soft">{t("Le classement compte déjà un vol, relevé ou estimé. Le prix du jour se cherche ensuite sur la fiche, une destination à la fois, pour ne pas épuiser le quota gratuit.", "The ranking already includes a flight, recorded or estimated. Today's price is searched on the destination page, one at a time, to save the free quota.")}</p>
+              <div className="flex justify-center">
+                <Rose from={data.origin.city} results={data.results} />
+              </div>
             </div>
           </aside>
         )}
-      </div>
+      </main>
       <div role="status" className="contents">
         {(compare.length > 0 || cleared) && (
-          <div className="bar-in sticky bottom-4 z-10 mx-auto mb-3.25 flex w-[min(560px,calc(100%-2rem))] items-center gap-3.25 rounded-2xl bg-ink px-5.25 py-3.25 text-white shadow-lg">
+          <div className="bar-in sticky bottom-4 z-10 mx-auto mb-3.25 flex w-[min(600px,calc(100%-2rem))] items-center gap-3.25 rounded-2xl bg-ink px-3.25 md:px-5.25 py-3.25 text-white shadow-lg">
             {compare.length > 0 ? (
               <>
                 <span key={compare.length} className="pop flex size-7 flex-none items-center justify-center rounded-full bg-saffron font-bold text-ink">
                   {compare.length}
                 </span>
-                <span className="text-[15px]">{t("sur 3 à comparer", "of 3 to compare")}</span>
+                <span className="min-w-0 flex-1 text-[14px] leading-snug md:text-[16px]">
+                  <span className="sr-only">{t("sur 3 à comparer : ", "of 3 to compare: ")}</span>
+                  {compare.map(nameOf).join(", ")}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -146,22 +152,34 @@ export function Results() {
   );
 }
 
+const Title = ({ children }: { children: React.ReactNode }) => (
+  <h1 id="res-title" className="m-0 font-display text-[28px] leading-[1.15] font-semibold tracking-[-0.03em] md:text-[40px]">
+    {children}
+  </h1>
+);
+
 /** La forme de la page à venir, dès le clic : on voit que la recherche est partie. */
 function Waiting() {
   return (
     <>
+      <h1 id="res-title" className="sr-only">
+        {t("Recherche en cours", "Searching")}
+      </h1>
       <Loading text={t("Je compare tous les pays pour ton passeport…", "Comparing every country for your passport…")} />
       {[0, 1, 2].map((i) => (
-        <div key={i} aria-hidden="true" className="panel grid grid-cols-[56px_minmax(0,1fr)] gap-3.25 rounded-[20px] bg-card p-5.25 md:grid-cols-[84px_minmax(0,1fr)] md:gap-5.25 md:p-5.25">
-          <span className="bone block aspect-[4/3]" />
-          <span className="flex flex-col gap-3.25">
-            <span className="bone h-7 w-1/2" />
+        <div key={i} aria-hidden="true" className="panel flex gap-5.25 rounded-[20px] bg-card p-4 max-md:flex-col md:p-5.25">
+          <span className="flex flex-1 flex-col gap-3.25">
+            <span className="flex items-center gap-4">
+              <span className="bone h-[57px] w-[76px]" />
+              <span className="bone h-7 w-1/2" />
+            </span>
             <span className="bone h-4 w-4/5" />
             <span className="bone h-4 w-3/5" />
-            <span className="mt-2 flex gap-3.25">
-              <span className="bone h-12 w-32" />
-              <span className="bone h-12 w-32" />
-            </span>
+          </span>
+          <span className="flex flex-col gap-3.25 md:w-[264px]">
+            <span className="bone h-4 w-full" />
+            <span className="bone h-8 w-full" />
+            <span className="bone h-12 w-full" />
           </span>
         </div>
       ))}
@@ -169,68 +187,161 @@ function Waiting() {
   );
 }
 
-function Card(props: { r: Result; rank: number; qs: string; month: string; from: string; currency: string; days: number; compared: boolean; compareFull: boolean; onCompare: () => void }) {
-  const { r, rank, qs, month, from, currency, days, compared, compareFull, onCompare } = props;
-  const b = r.criteria.budget;
+/** Le titre compte ce qui tient dans le budget, et le dit quand la suite de la liste le dépasse. */
+function Intro({ data, search }: { data: Recommendation; search: Search }) {
+  const inside = data.results.filter((r) => r.criteria.budget.fits).length;
+  const budget = money(search.budget, search.currency);
+  return (
+    <div className="flex flex-col gap-2 pb-1">
+      <Title>{inside ? t(`${countWord(inside)} pour tes ${budget}`, `${countWord(inside)} for your ${budget}`) : t(`${countWord(data.results.length)} en ${data.month}`, `${countWord(data.results.length)} in ${data.month}`)}</Title>
+      <p className="m-0 text-soft">
+        {t(`Le total compte le vol aller-retour et ${search.days} jours sur place.`, `The total covers the return flight and ${search.days} days on the ground.`)}
+        {data.results.some((r) => r.criteria.budget.fits === false) && t(" Les dernières dépassent ton budget.", " The last ones are over your budget.")}
+      </p>
+      <p aria-hidden="true" className="m-0 flex flex-wrap gap-x-5.25 gap-y-1 text-[14px]">
+        {(
+          [
+            ["bg-ink", t("Vol", "Flight")],
+            ["bg-stay", t("Sur place", "On the ground")],
+            ["border border-slate bg-rule", t("Ce qu'il te reste", "What you have left")],
+          ] as const
+        ).map(([color, text]) => (
+          <span key={color} className="inline-flex items-center gap-2">
+            <span className={`size-3 rounded-[4px] ${color}`} />
+            {text}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+function Card(props: { r: Result; rank: number; qs: string; search: Search; month: string; from: string; compared: boolean; compareFull: boolean; onCompare: () => void }) {
+  const { r, rank, qs, search, month, from, compared, compareFull, onCompare } = props;
+  const { visa, weather, safety, budget: b } = r.criteria;
   const link = `/destination/${r.code}?${qs}`;
   // Le nom part avec le lien : la fiche affiche son titre avant même la réponse du serveur.
   const early = { name: r.name, line: `${r.city}, ${num(r.km)} km ${de(from)}, ${t("en", "in")} ${month}` };
   return (
-    <li className="rise panel grid grid-cols-[56px_minmax(0,1fr)] items-start gap-3.25 rounded-[20px] bg-card p-5.25 md:grid-cols-[84px_minmax(0,1fr)] md:gap-5.25 md:px-5.25 md:py-5.25">
-      <RankedFlag code={r.code} rank={rank} />
-      <div className="flex min-w-0 flex-col gap-3.25">
-        <div className="flex flex-wrap items-baseline gap-x-3.25 gap-y-1.25">
-          <MorphLink to={link} state={early} grow="li" into=".fiche" className="font-display text-[21px] font-semibold no-underline md:text-[26px]">
-            {r.name}
-          </MorphLink>
-          <span className="text-[15px] text-soft md:text-[16px]">
-            {r.city}, {num(r.km)} km {de(from)}
-          </span>
+    <li className="rise panel flex gap-4 rounded-[20px] bg-card p-4 max-md:flex-col md:gap-5.25 md:p-5.25">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex items-center gap-4">
+          <RankedFlag code={r.code} rank={rank} />
+          <div className="min-w-0">
+            <h2 className="m-0 font-display text-[20px] leading-tight font-semibold tracking-[-0.02em] md:text-[24px]">
+              <MorphLink to={link} state={early} grow="li" into=".fiche" className="no-underline">
+                {r.name}
+              </MorphLink>
+            </h2>
+            <p className="m-0 text-[14px] text-soft">
+              {r.city}, {num(r.km)} km
+            </p>
+          </div>
         </div>
-        <p className="m-0 text-[14px] text-soft md:hidden">
-          {r.criteria.visa.label}
-          {r.criteria.weather.tmax != null ? `, ${r.criteria.weather.label}` : ""}
-          {b.onsite != null ? t(`, ${money(b.onsite, currency)} sur place`, `, ${money(b.onsite, currency)} on the ground`) : ""}
-          {r.criteria.safety.level ? t(`, sécurité niveau ${r.criteria.safety.level} sur 4`, `, safety level ${r.criteria.safety.level} of 4`) : ""}
-        </p>
-        <dl className="m-0 hidden grid-cols-2 gap-x-3.25 gap-y-3.25 text-[15px] md:grid">
-          <Item label="Visa" value={r.criteria.visa.label} />
-          <Item label={t(`Sur place, ${days} jours`, `On the ground, ${days} days`)} value={b.onsite != null ? `${money(b.onsite, currency)}` : b.label} mono={b.onsite != null} />
-          <Item label={t(`Météo ${de(month)}`, `Weather in ${month}`)} value={r.criteria.weather.label} />
-          <Item label={t("Sécurité", "Safety")} value={r.criteria.safety.label} />
+        <dl className="m-0 grid grid-cols-3 gap-3.25 text-[14px] leading-snug">
+          <Item label="Visa" value={visa.label} />
+          <Item label={t(`En ${month}`, `In ${month}`)} value={weather.label} />
+          <Item label={t("Sécurité", "Safety")} value={safety.level ? t(`Niveau ${safety.level} sur 4`, `Level ${safety.level} of 4`) : t("Pas d'avis", "No advisory")} />
         </dl>
-        {r.why && <p className="m-0 hidden max-w-[68ch] text-[15.5px] leading-normal md:block">{r.why}</p>}
+        <div className="flex max-w-[68ch] flex-col gap-1 leading-normal">
+          {r.why && <p className="m-0">{r.why}</p>}
+          {r.note && (
+            <p className="m-0 text-soft">
+              {t("À savoir : ", "Good to know: ")}
+              {afterColon(r.note)}
+            </p>
+          )}
+        </div>
       </div>
-      {/* Sur téléphone, les deux boutons prennent toute la largeur : plus faciles à toucher */}
-      <div className="col-span-2 flex gap-3.25 md:col-span-1 md:col-start-2">
-        <MorphLink to={link} state={early} grow="li" into=".fiche" className="btn btn-main max-md:flex-1">
-          {t("Voir la fiche", "See details")}
-        </MorphLink>
-        <CompareButton name={r.name} on={compared} full={compareFull} onToggle={onCompare} className="max-md:flex-1" />
+      <div className="flex flex-none flex-col justify-between gap-4 border-rule max-md:border-t max-md:pt-4 md:w-[288px] md:border-l md:pl-5.25">
+        <PriceBox flight={b.flight} label={flightLabel(b)} onsite={b.onsite} days={search.days} total={b.total} left={leftText(b, search.budget, search.currency)} budget={search.budget} currency={search.currency} />
+        <div className="flex gap-2">
+          <MorphLink to={link} state={early} grow="li" into=".fiche" className="btn btn-main flex-1 px-2">
+            {t("Voir la fiche", "See details")}
+          </MorphLink>
+          <CompareButton name={r.name} on={compared} full={compareFull} onToggle={onCompare} className="flex-1 px-2" />
+        </div>
       </div>
     </li>
   );
 }
 
-function Item({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+function Item({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[13px] text-soft">{label}</dt>
-      <dd className={`m-0 font-semibold ${mono ? "font-mono font-medium" : ""}`}>{value}</dd>
+      <dt className="text-soft">{label}</dt>
+      <dd className="m-0 font-semibold">{value}</dd>
     </div>
   );
 }
 
+/** Rien ne tient dans le budget : on le dit, avec ce qu'il manque et un budget qui marche. */
+function TooShort({ data, way, search, qs }: { data: Recommendation; way: { cheapest: number; budget: number; count: number }; search: Search; qs: string }) {
+  const enough = money(way.budget, search.currency);
+  return (
+    <>
+      <div className="flex flex-col gap-4 pb-4">
+        <Title>{t(`${money(search.budget, search.currency)} ne suffisent pas pour ce voyage`, `${money(search.budget, search.currency)} is not enough for this trip`)}</Title>
+        <p className="m-0 leading-normal">
+          {t(`Le voyage le moins cher, vol et ${search.days} jours compris, revient à environ ${money(way.cheapest, search.currency)}.`, `The cheapest trip, with the flight and ${search.days} days, comes to about ${money(way.cheapest, search.currency)}.`)}{" "}
+          {way.count > 1 ? t(`Avec ${enough}, ${way.count} destinations deviennent possibles.`, `With ${enough}, ${way.count} destinations become possible.`) : t(`Avec ${enough}, il devient possible.`, `With ${enough}, it becomes possible.`)}
+        </p>
+        <div className="flex flex-wrap gap-3.25 max-md:flex-col">
+          <Link to={`/resultats?${toParams({ ...search, budget: way.budget })}`} className="btn btn-main">
+            {t(`Essayer avec ${enough}`, `Try with ${enough}`)}
+          </Link>
+          <Link to="/" className="btn btn-line">
+            {t("Changer la durée ou le départ", "Change the length or the departure")}
+          </Link>
+        </div>
+      </div>
+      <h2 className="m-0 font-display text-[20px] font-semibold tracking-[-0.02em]">{t("Les moins chères", "The cheapest")}</h2>
+      <ol className="m-0 flex list-none flex-col gap-3.25 p-0">
+        {data.results.slice(0, 3).map((r) => {
+          const b = r.criteria.budget;
+          return (
+            <li key={r.code} className="rise panel flex items-center gap-4 rounded-[20px] bg-card p-4 max-md:flex-wrap md:p-5.25">
+              <img src={flagUrl(r.code)} alt="" width={64} height={48} className="block h-12 w-16 flex-none rounded-lg border border-line bg-white object-cover" />
+              <div className="min-w-0 flex-1 text-[14px] leading-snug text-soft">
+                <Link to={`/destination/${r.code}?${qs}`} className="font-display text-[20px] font-semibold tracking-[-0.02em] no-underline">
+                  {r.name}
+                </Link>
+                <p className="m-0">
+                  {r.city}, {num(r.km)} km, {afterColon(r.criteria.visa.label)}
+                </p>
+                <p className="m-0">
+                  {flightLabel(b)} {num(b.flight)}
+                  {b.onsite != null && t(`, sur place ${num(b.onsite)}`, `, on the ground ${num(b.onsite)}`)}
+                </p>
+              </div>
+              {b.total != null && (
+                <p className="m-0 flex flex-col items-end tabular-nums max-md:w-full max-md:flex-row max-md:flex-wrap max-md:items-baseline max-md:justify-between max-md:gap-x-3.25 max-md:border-t max-md:border-rule max-md:pt-3.25">
+                  <span className="text-[24px] leading-tight font-bold tracking-[-0.01em]">{money(b.total, search.currency)}</span>
+                  <span className="text-[14px] font-semibold text-over">{leftText(b, search.budget, search.currency)}</span>
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <Notes data={data} />
+    </>
+  );
+}
+
 function Notes({ data }: { data: Recommendation }) {
+  const f = data.flights;
   const how = {
-    gemini: t("Les phrases d'explication sont rédigées par Gemini, puis vérifiées : chaque chiffre doit venir des données ci-dessus.", "The explanations are written by Gemini, then checked: every figure must come from the data above."),
-    mixte: t("Les phrases d'explication viennent de Gemini quand elles passent la vérification des chiffres, sinon d'un modèle de phrase.", "The explanations come from Gemini when they pass the figure check, otherwise from a sentence template."),
-    modele: t("Les phrases d'explication sont construites directement à partir des chiffres, sans IA.", "The explanations are built directly from the figures, without AI."),
+    gemini: t("Gemini rédige les phrases des cartes ; chaque chiffre et chaque comparaison est vérifié avec les données.", "Gemini writes the sentences on the cards; every figure and comparison is checked against the data."),
+    mixte: t("Gemini rédige une partie des phrases des cartes ; celles qui échouent à la vérification sont remplacées par une phrase écrite sans IA.", "Gemini writes some of the sentences on the cards; those that fail the check are replaced with one written without AI."),
+    modele: t("Les phrases des cartes sont construites directement à partir des données, sans IA.", "The sentences on the cards are built directly from the data, without AI."),
   }[data.explanations];
   return (
-    <p className="m-0 text-[13px] leading-normal text-soft">
-      {how} {t("Taux de change du", "Exchange rates of")} {longDate(data.rates.date)}
-      {data.rates.live ? t(" (Banque centrale européenne)", " (European Central Bank)") : t(" (taux de secours enregistrés)", " (saved fallback rates)")}. <Link to="/sources">{t("Sources et méthode", "Sources and method")}</Link>
+    <p className="m-0 text-[14px] leading-normal text-soft">
+      {f.collected_on && f.outbound && t(`Un prix relevé vient de Google Flights, le ${longDate(f.collected_on)}, pour un départ le ${longDate(f.outbound)}.`, `A recorded price comes from Google Flights on ${longDate(f.collected_on)}, for a departure on ${longDate(f.outbound)}.`)}{" "}
+      {f.error != null && t(`Un prix estimé est calculé selon la distance et se trompe de ${Math.round(f.error * 100)} % en moyenne.`, `An estimated price is based on distance and is off by ${Math.round(f.error * 100)}% on average.`)}{" "}
+      {t("Le prix du visa n'est pas compté. Cherche le prix du jour sur la fiche.", "The visa fee is not included. Search today's price on the details page.")} {!data.within_budget ? "" : how} {t("Taux de change du", "Exchange rates of")} {longDate(data.rates.date)}
+      {data.rates.live ? "" : t(" (taux de secours)", " (fallback rates)")}. <Link to="/sources">{t("Sources et méthode", "Sources and method")}</Link>
     </p>
   );
 }
