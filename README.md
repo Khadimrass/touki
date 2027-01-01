@@ -10,7 +10,7 @@ L'idée vient d'un passeport sénégalais : avec lui, la plupart des comparateur
 
 ![Résultats : cinq destinations classées et la rose des distances](docs/resultats.png)
 
-Les captures viennent du site lancé en local avec les données du 22 décembre 2026 ; en local, les phrases d'explication sont celles construites sans IA.
+Les captures viennent du site lancé en local avec les données du 1er janvier 2027 ; en local, les phrases d'explication sont celles construites sans IA, et les taux de change sont ceux de secours.
 
 | Accueil | Fiche destination | Sur téléphone |
 |---|---|---|
@@ -18,12 +18,12 @@ Les captures viennent du site lancé en local avec les données du 22 décembre 
 
 ## Ce que fait le site
 
-- **Une phrase de recherche.** « Je pars d'Istanbul en avril pour 7 jours avec 60 000 TRY en tout », plus des envies (la mer, la chaleur, la fraîcheur, pas trop loin).
-- **Cinq destinations classées**, chacune avec son drapeau, son rang et le détail des quatre critères.
+- **Une phrase de recherche.** « Je pars d'Istanbul en avril pour 7 jours avec 60 000 TRY vol compris », plus des envies (la mer, la chaleur, la fraîcheur, pas trop loin).
+- **Cinq destinations classées**, chacune avec le vol, le séjour et leur total, ce qu'il reste du budget, une raison d'y aller et une chose à savoir. Si rien ne tient dans le budget, le site dit combien il manque et propose un budget qui marche.
 - **La rose des distances** : chaque destination placée dans sa direction depuis la ville de départ, à sa distance à vol d'oiseau.
-- **La fiche destination** : régime de visa, niveau de sécurité et date de l'avis, maximales des douze mois, budget sur place. Le bouton « Chercher les vols » interroge Google Flights et ajoute le prix du vol au budget.
-- **La comparaison** de trois destinations côte à côte.
-- **Des phrases d'explication** rédigées par Gemini, puis vérifiées : chaque nombre de la phrase doit venir des données. Sinon, une phrase construite sans IA la remplace.
+- **La fiche destination** : régime de visa, niveau de sécurité et date de l'avis, maximales des douze mois, budget avec le vol. Le bouton « Chercher les vols » interroge Google Flights et remplace le prix relevé ou estimé par celui du jour.
+- **La comparaison** de trois destinations, avec la moins chère et la plus chaude dans le titre ; sur téléphone, les trois restent visibles pour chaque critère.
+- **Des phrases d'explication** rédigées par Gemini, puis vérifiées : chaque nombre et chaque comparaison (« le moins cher ») doit venir des données. Sinon, une phrase construite sans IA la remplace.
 
 ## Les données
 
@@ -64,7 +64,7 @@ Chaque texte est écrit en français et en anglais côte à côte, là où il se
 flowchart LR
     UI[React · TypeScript<br/>Vite, Tailwind] -- POST /api/recommend --> API[FastAPI]
     API --> EN[engine.py<br/>quatre critères]
-    API --> EX[explain.py<br/>Gemini + vérification des chiffres]
+    API --> EX[explain.py<br/>Gemini + vérification]
     API --> FL[flights.py<br/>SerpApi, cache 6 h]
     EN --> D[(touki/data<br/>JSON)]
     WF[Workflow Données<br/>GitHub Actions] -- reconstruit --> D

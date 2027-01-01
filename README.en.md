@@ -10,16 +10,16 @@ The idea comes from a Senegalese passport: with it, most comparison sites sugges
 
 ![Results: five ranked destinations and the distance rose](docs/resultats.png)
 
-The screenshots show the French version, run locally with the data of 22 December 2026.
+The screenshots show the French version, run locally with the data of 1 January 2027. Run locally, the sentences are the ones built without AI, and the exchange rates are the fallback ones.
 
 ## What the site does
 
-- **A search sentence.** "I'm leaving from Istanbul in April for 7 days with 60,000 TRY in total", plus what you like (the sea, warm weather, cool weather, not too far).
-- **Five ranked destinations**, each with its flag, its rank and the detail of the four criteria.
+- **A search sentence.** "I'm leaving from Istanbul in April for 7 days with 60,000 TRY, flight included", plus what you like (the sea, warm weather, cool weather, not too far).
+- **Five ranked destinations**, each with the flight, the stay and their total, what is left of the budget, a reason to go and one thing to know. If nothing fits the budget, the site says how much is missing and suggests a budget that works.
 - **The distance rose**: each destination sits in its direction from the departure city, at its straight-line distance.
-- **The destination page**: visa rules, safety level and advisory date, highs for the twelve months, cost on the ground. The "Search flights" button queries Google Flights and adds the fare to the budget.
-- **A comparison** of three destinations side by side.
-- **Explanations** written by Gemini, then checked: every number in the sentence must come from the data, in both languages. Otherwise, a sentence built without AI replaces it.
+- **The destination page**: visa rules, safety level and advisory date, highs for the twelve months, budget with the flight. The "Search flights" button queries Google Flights and replaces the recorded or estimated price with today's.
+- **A comparison** of three destinations, with the cheapest and the warmest in the title; on a phone, all three stay visible for each criterion.
+- **Explanations** written by Gemini, then checked: every number and every comparison ("the cheapest") must come from the data, in both languages. Otherwise, a sentence built without AI replaces it.
 
 ## The data
 
@@ -60,7 +60,7 @@ Each text is written in French and in English side by side, in the code that use
 flowchart LR
     UI[React · TypeScript<br/>Vite, Tailwind] -- POST /api/recommend --> API[FastAPI]
     API --> EN[engine.py<br/>four criteria]
-    API --> EX[explain.py<br/>Gemini + number check]
+    API --> EX[explain.py<br/>Gemini + checks]
     API --> FL[flights.py<br/>SerpApi, 6 h cache]
     EN --> D[(touki/data<br/>JSON)]
     WF[Données workflow<br/>GitHub Actions] -- rebuilds --> D
