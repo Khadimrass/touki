@@ -56,6 +56,18 @@ def test_prices_and_climate():
     assert m["precip"][3] == 4 and m["wet_days"][3] == 1.0
 
 
+def test_absurd_price_levels_are_left_out():
+    # Valeurs réelles de la Banque mondiale le 31 décembre 2026, calculées avec des taux de change officiels trompeurs.
+    raw = [{"cca2": a, "cca3": b} for a, b in (("LR", "LBR"), ("IR", "IRN"), ("SO", "SOM"), ("NG", "NGA"), ("CH", "CHE"))]
+    levels = {"LBR": (0.0024, 2024), "IRN": (2.2448, 2023), "SOM": (0.00001, 2017), "NGA": (0.1284, 2025), "CHE": (1.12, 2025)}
+    assert set(build.build_prices(levels, raw)) == {"NG", "CH"}
+
+
+def test_dakar_uses_the_airport_airlines_fly_to():
+    airports = {"SN": [("DKR", {"city": "Dakar", "name": "Leopold Sedar Senghor International Airport"}), ("DSS", {"city": "Diass"})]}
+    assert build.pick_gateway({"cca2": "SN", "capital": ["Dakar"]}, airports)[0] == "DSS"
+
+
 def test_gateway_prefers_capital_international_and_overrides():
     country = {"cca2": "GB", "capital": ["London"]}
     airports = {

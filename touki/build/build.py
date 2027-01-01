@@ -145,6 +145,7 @@ GATEWAY_OVERRIDES = {
     "FM": ("PNI", "Pohnpei"),
     "GQ": ("SSG", "Malabo"),
     "JO": ("AMM", "Amman"),
+    "SN": ("DSS", "Dakar"),  # Blaise-Diagne ; les vols de ligne ont quitté Senghor (DKR) en décembre 2017
 }
 
 
@@ -256,9 +257,16 @@ def build_safety(items: list[dict], raw_countries: list[dict]) -> tuple[dict, li
 # --------------------------------------------------------------------------- prix
 
 
+# Niveau des prix par rapport aux États-Unis (1,0). En dehors de ces bornes, le calcul est faussé par le taux de
+# change officiel : au Liberia, les deux séries ne sont pas dans la même monnaie ; en Iran, le taux officiel est fictif.
+PLI_RANGE = (0.1, 1.5)
+
+
 def build_prices(levels: dict[str, tuple[float, int]], raw_countries: list[dict]) -> dict:
+    """Garde les niveaux de prix crédibles. Un pays écarté est affiché « coût inconnu », pas à un prix absurde."""
     iso3_to_2 = {c["cca3"]: c["cca2"] for c in raw_countries}
-    return {iso3_to_2[k]: {"pli": round(v, 4), "year": y} for k, (v, y) in sorted(levels.items()) if k in iso3_to_2 and v > 0}
+    lo, hi = PLI_RANGE
+    return {iso3_to_2[k]: {"pli": round(v, 4), "year": y} for k, (v, y) in sorted(levels.items()) if k in iso3_to_2 and lo <= v <= hi}
 
 
 # --------------------------------------------------------------------------- météo
