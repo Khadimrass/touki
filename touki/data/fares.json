@@ -1,0 +1,80 @@
+{
+ "source": "Google Flights via SerpApi : aller-retour le moins cher pour un adulte",
+ "collected_on": "2027-01-01",
+ "outbound": "2027-02-15",
+ "inbound": "2027-02-22",
+ "eur_try": 54.87,
+ "routes": [
+  {
+   "from": "IST",
+   "to": "RAI",
+   "try": 59176,
+   "eur": 1078,
+   "airline": "Royal Air Maroc"
+  },
+  {
+   "from": "IST",
+   "to": "CMN",
+   "try": 22277,
+   "eur": 406,
+   "airline": "Royal Air Maroc"
+  },
+  {
+   "from": "DSS",
+   "to": "CMN",
+   "try": 27411,
+   "eur": 500,
+   "airline": "Air Senegal"
+  },
+  {
+   "from": "IST",
+   "to": "TBS",
+   "try": 9935,
+   "eur": 181,
+   "airline": "Turkish Airlines"
+  },
+  {
+   "from": "IST",
+   "to": "TUN",
+   "try": 14381,
+   "eur": 262,
+   "airline": "Nouvelair Tunisie"
+  },
+  {
+   "from": "IST",
+   "to": "LFW",
+   "try": 27863,
+   "eur": 508,
+   "airline": "Ethiopian"
+  },
+  {
+   "from": "IST",
+   "to": "KUL",
+   "try": 30979,
+   "eur": 565,
+   "airline": "Air Arabia"
+  },
+  {
+   "from": "IST",
+   "to": "CKY",
+   "try": 42334,
+   "eur": 772,
+   "airline": "Royal Air Maroc"
+  },
+  {
+   "from": "CDG",
+   "to": "LIS",
+   "try": 9480,
+   "eur": 173,
+   "airline": "Air France"
+  }
+ ],
+ "model": {
+  "a": 2.0894,
+  "b": 0.6293,
+  "africa": 1.6772,
+  "error": 0.25,
+  "routes": 9,
+  "fitted_on": "2027-01-01"
+ }
+}

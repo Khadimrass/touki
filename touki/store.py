@@ -49,12 +49,25 @@ def climate() -> dict[str, dict]:
 
 
 @lru_cache(maxsize=1)
+def fares() -> dict:
+    return _read("fares.json", {"routes": [], "model": {}})
+
+
+def airport(code: str) -> dict:
+    """L'aéroport principal d'un pays, avec sa ville et son pays ; {} s'il est inconnu."""
+    for c in countries().values():
+        if c["airport"]["code"] == code:
+            return {**c["airport"], "city": c["city"], "country": c["code"]}
+    return {}
+
+
+@lru_cache(maxsize=1)
 def meta() -> dict:
     return _read("meta.json", {"sources": {}})
 
 
 def reload() -> None:
-    for f in (_countries, visas, safety, prices, climate, meta):
+    for f in (_countries, visas, safety, prices, climate, fares, meta):
         f.cache_clear()
 
 
