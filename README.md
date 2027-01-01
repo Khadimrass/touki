@@ -48,7 +48,9 @@ Chaque critère donne une note de 0 à 1. Le classement les pondère : visa 30 %
 - **Visa** : sans visa 1 ; autorisation électronique 0,9 ; visa à l'arrivée 0,85 ; e-visa 0,75 ; visa d'ambassade 0,2 (écarté sauf demande).
 - **Sécurité** : niveau 1 vaut 1 ; niveau 2, 0,7 ; niveau 3, 0,3 ; niveau 4 écarté ; sans avis, 0,5.
 - **Météo** : la maximale moyenne du mois doit tomber entre 20 et 29 °C (26 à 33 °C avec « la chaleur », 14 à 22 °C avec « la fraîcheur ») ; les jours de pluie retirent jusqu'à 70 % de la note.
-- **Budget** : le coût d'une journée part d'un repère sourcé, 23 € en petit budget et 41 € en confort à Madagascar ([Le Mag Voyage](https://www.lemagvoyage.fr/madagascar/mois-moins-cher-partir-madagascar/)), ajusté au niveau des prix de chaque pays. Jusqu'à 30 % du budget total sur place : note pleine ; 80 % et plus : note nulle. La distance du vol compte pour 30 %.
+- **Budget** : vol aller-retour et séjour, comparés au budget total. Jusqu'à la moitié du budget, note pleine ; au-delà, la note baisse ; au-dessus du budget, note nulle, et la destination passe après toutes celles qui y tiennent. Si rien ne tient dans le budget, les moins chères viennent d'abord.
+  - Le séjour part d'un repère sourcé, 23 € par jour en petit budget et 41 € en confort à Madagascar ([Le Mag Voyage](https://www.lemagvoyage.fr/madagascar/mois-moins-cher-partir-madagascar/)), ajusté au niveau des prix de chaque pays. Les niveaux de prix faussés par le taux de change officiel (Liberia, Somalie, Syrie, Iran) sont écartés.
+  - Le vol vient d'un relevé Google Flights quand le trajet en fait partie (`touki/data/fares.json`, 9 trajets relevés le 1er janvier 2027 pour février), sinon d'une estimation : une puissance de la distance, avec un coefficient pour l'Afrique subsaharienne, où voler coûte plus cher à distance égale. En cachant chaque trajet à son tour, l'estimation se trompe de 25 % en moyenne et de 60 % au pire : c'est un ordre de grandeur, pas un prix. `scripts/calibrer_vols.py` refait le calcul.
 
 Les règles sont écrites en clair dans `touki/engine.py` et testées.
 

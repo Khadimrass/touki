@@ -44,7 +44,9 @@ Each criterion scores from 0 to 1. The ranking weighs them: visa 30%, budget 25%
 - **Visa**: visa-free 1; electronic authorisation 0.9; visa on arrival 0.85; e-visa 0.75; embassy visa 0.2 (left out unless requested).
 - **Safety**: level 1 scores 1; level 2, 0.7; level 3, 0.3; level 4 is left out; no advisory, 0.5.
 - **Weather**: the average high of the month should fall between 20 and 29 °C (26 to 33 °C with "warm weather", 14 to 22 °C with "cool weather"); rainy days take away up to 70% of the score.
-- **Budget**: the cost of a day starts from a sourced reference, €23 on a small budget and €41 in comfort in Madagascar ([Le Mag Voyage](https://www.lemagvoyage.fr/madagascar/mois-moins-cher-partir-madagascar/)), adjusted to each country's price level. Up to 30% of the total budget on the ground: full marks; 80% or more: none. Flight distance counts for 30%.
+- **Budget**: return flight and stay, compared with the total budget. Up to half of the budget, full marks; beyond that the score drops; above the budget it is zero, and the destination comes after all those that fit. If nothing fits, the cheapest come first.
+  - The stay starts from a sourced reference, €23 a day on a small budget and €41 in comfort in Madagascar ([Le Mag Voyage](https://www.lemagvoyage.fr/madagascar/mois-moins-cher-partir-madagascar/)), adjusted to each country's price level. Price levels distorted by the official exchange rate (Liberia, Somalia, Syria, Iran) are left out.
+  - The flight comes from a Google Flights reading when the route is one of them (`touki/data/fares.json`, 9 routes read on 1 January 2027 for February), otherwise from an estimate: a power of the distance, with a factor for sub-Saharan Africa, where flying costs more for the same distance. Hiding each route in turn, the estimate is off by 25% on average and 60% at worst: an order of magnitude, not a price. `scripts/calibrer_vols.py` redoes the calculation.
 
 The rules are written in plain code in `touki/engine.py` and tested.
 

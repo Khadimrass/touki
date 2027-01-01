@@ -95,7 +95,7 @@ export function Results() {
                 {t(`Chaque destination est placée dans sa direction depuis ${data.origin.city}, à sa distance à vol d'oiseau.`, `Each destination sits in its direction from ${data.origin.city}, at its straight-line distance.`)}
               </p>
               <Rose from={data.origin.city} results={data.results} />
-              <p className="m-0 text-[13px] text-night-soft">{t("Les prix des vols se cherchent ensuite, destination par destination, pour ne pas épuiser le quota gratuit.", "Flight prices are searched afterwards, one destination at a time, to save the free quota.")}</p>
+              <p className="m-0 text-[13px] text-night-soft">{t("Le classement compte déjà un vol, relevé ou estimé. Le prix du jour se cherche ensuite sur la fiche, une destination à la fois, pour ne pas épuiser le quota gratuit.", "The ranking already includes a flight, recorded or estimated. Today's price is searched on the destination page, one at a time, to save the free quota.")}</p>
             </div>
           </aside>
         )}

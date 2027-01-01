@@ -26,13 +26,13 @@ const styles = () => [["petit_budget", t("petit budget", "on a small budget")] a
 const criteria = () => t(CRITERIA, CRITERIA_EN);
 const CRITERIA_EN: [string, string][] = [
   ["Visa", "Visa-free, e-visa or visa on arrival for your passport. Countries that require a trip to the embassy are left out, unless you ask for them."],
-  ["Budget", "Cost of living on the ground (World Bank price levels) compared with your budget, plus flight distance."],
+  ["Budget", "An estimated return flight plus the cost of living on the ground (World Bank price levels), compared with your total budget."],
   ["Weather that month", "Highs and rainy days for the chosen month, averaged over 2022 to 2024 (Open-Meteo archives)."],
   ["Safety", "US Department of State travel advisory level, from 1 (normal) to 4 (do not travel: left out)."],
 ];
 const CRITERIA: [string, string][] = [
   ["Visa", "Sans visa, e-visa ou visa à l'arrivée pour ton passeport. Les pays où il faut passer par l'ambassade sont écartés, sauf si tu le demandes."],
-  ["Budget", "Coût de la vie sur place (niveau des prix de la Banque mondiale) comparé à ton budget, et distance du vol."],
+  ["Budget", "Vol aller-retour estimé et coût de la vie sur place (niveau des prix de la Banque mondiale), comparés à ton budget total."],
   ["Météo du mois", "Maximales et jours de pluie du mois choisi, en moyenne sur 2022 à 2024 (archives Open-Meteo)."],
   ["Sécurité", "Niveau des conseils aux voyageurs du Département d'État américain, de 1 (normal) à 4 (ne pas partir : écarté)."],
 ];
