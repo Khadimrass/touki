@@ -73,10 +73,13 @@ def _check_rate(request: Request) -> None:
     q.append(now)
 
 
+OLD_AIRPORTS = {"DKR": "DSS"}  # anciens codes encore présents dans des liens partagés
+
+
 def _airport(code: str) -> dict:
-    for c in store.countries().values():
-        if c["airport"]["code"] == code:
-            return {**c["airport"], "city": c["city"], "country": c["code"]}
+    code = OLD_AIRPORTS.get(code, code)
+    if found := store.airport(code):
+        return found
     raise HTTPException(422, t(f"Aéroport de départ inconnu : {code}", f"Unknown departure airport: {code}"))
 
 
@@ -109,7 +112,15 @@ def _money(r: dict, s: Search, rates: dict) -> dict:
     if b.get("daily_eur") is not None:
         b["daily"] = round(convert(b["daily_eur"], "EUR", s.currency, rates))
         b["onsite"] = round(convert(b["onsite_eur"], "EUR", s.currency, rates))
+        b["total"] = round(convert(b["total_eur"], "EUR", s.currency, rates))
+    b["flight"] = round(convert(b["flight_eur"], "EUR", s.currency, rates))
     return r
+
+
+def _flight_estimate() -> dict:
+    """D'où vient le prix du vol utilisé pour le classement, et son erreur moyenne."""
+    f = store.fares()
+    return {"collected_on": f.get("collected_on"), "routes": len(f["routes"]), "error": f["model"].get("error")}
 
 
 def _sources() -> dict:
@@ -172,6 +183,8 @@ async def recommend(s: Search, request: Request):
         "month": engine.months()[s.month - 1],
         "results": results,
         "explanations": origin,
+        "within_budget": any(r["criteria"]["budget"]["fits"] for r in results),
+        "flights": _flight_estimate(),
         "rates": {"date": rates["date"], "live": rates["live"]},
         "sources": _sources(),
     }
@@ -205,6 +218,7 @@ async def destination(code: str, s: Search):
         **r,
         "explanations": origin,
         "climate": clim,
+        "flights": _flight_estimate(),
         "origin": {**q.home_airport},
         "month": engine.months()[s.month - 1],
         "rates": {"date": rates["date"], "live": rates["live"]},

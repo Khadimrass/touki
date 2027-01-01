@@ -8,16 +8,19 @@ Les règles sont volontairement simples et écrites ici, pour pouvoir les expliq
 - sécurité : niveau 1 → 1 ; 2 → 0,7 ; 3 → 0,3 ; 4 → exclu ; inconnu → 0,5.
 - météo : maximale moyenne du mois dans la plage visée (20 à 29 °C par défaut), puis pénalité
   selon le nombre de jours de pluie.
-- budget : coût de la vie sur place estimé à partir du niveau des prix de la Banque mondiale,
-  ramené au repère sourcé de Madagascar (23 € par jour en petit budget, 41 € en confort),
-  comparé au budget du voyage ; la distance du vol compte pour 30 %.
+- budget : vol aller-retour (relevé ou estimé, voir fares.py) + coût de la vie sur place, estimé à partir
+  du niveau des prix de la Banque mondiale et ramené au repère sourcé de Madagascar (23 € par jour en petit
+  budget, 41 € en confort). Le total est comparé au budget du voyage.
+
+Une destination qui dépasse le budget passe toujours après celles qui y tiennent.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
-from . import store
+from . import fares, store
 from .langue import t
 
 WEIGHTS = {"visa": 0.30, "budget": 0.25, "weather": 0.25, "safety": 0.20}
@@ -161,25 +164,33 @@ def daily_cost_eur(dest: str, style: str) -> float | None:
 
 
 def budget_criterion(dest: str, q: Query, km: float) -> dict:
+    """Vol et séjour comparés au budget total. « fits » : True, False, ou None si le coût sur place est inconnu."""
+    fare = fares.round_trip(q.home_airport, dest, km)
+    flight = {"flight_eur": round(fare["eur"]), "flight_kind": fare["kind"]}
     daily = daily_cost_eur(dest, q.style)
-    distance_score = clamp(1 - (km - 1500) / 8500)
+    onsite = 0.0 if daily is None else daily * q.days
+    total = fare["eur"] + onsite
+    share = total / q.budget_eur if q.budget_eur > 0 else 99.0
+    # Jusqu'à la moitié du budget : parfait ; tout le budget : 0,2 ; au-delà : 0.
+    score = 0.0 if share > 1 else clamp(1 - 1.6 * (share - 0.5))
     if daily is None:
         return {
-            "score": round(0.5 * 0.7 + 0.3 * distance_score, 3),
+            "score": round(0.5 * score, 3),
             "daily_eur": None,
+            **flight,
+            "fits": False if share > 1 else None,
             "label": t("Coût sur place inconnu", "Cost on the ground unknown"),
             "source": "prices",
         }
-    onsite = daily * q.days
-    share = onsite / q.budget_eur if q.budget_eur > 0 else 1.0
-    # Sur place jusqu'à 30 % du budget : parfait ; 80 % et plus : le vol ne passera pas.
-    onsite_score = clamp(1 - (share - 0.3) / 0.5)
     return {
-        "score": round(0.7 * onsite_score + 0.3 * distance_score, 3),
+        "score": round(score, 3),
         "daily_eur": round(daily, 1),
         "onsite_eur": round(onsite),
+        **flight,
+        "total_eur": round(total),
         "share": round(share, 3),
-        "label": t(f"Environ {daily:.0f} € par jour sur place", f"About €{daily:.0f} a day on the ground"),
+        "fits": share <= 1,
+        "label": t(f"Environ {total:.0f} € en tout, vol compris", f"About €{total:.0f} in all, flight included"),
         "source": "prices",
     }
 
@@ -217,8 +228,18 @@ def evaluate(dest: str, q: Query) -> dict | None:
 
 
 def rank(q: Query, limit: int = 5) -> list[dict]:
+    """Les mieux notées parmi celles qui tiennent dans le budget, puis les autres, signalées.
+
+    Si aucune ne tient dans le budget, les moins chères d'abord : la note ne servirait à rien.
+    """
     results = [r for r in (evaluate(code, q) for code in store.countries()) if r]
-    results.sort(key=lambda r: (-r["score"], r["km"]))
+    fits = {r["code"]: r["criteria"]["budget"]["fits"] for r in results}
+    if any(fits.values()):
+        group = {True: 0, None: 1, False: 2}
+        results.sort(key=lambda r: (group[fits[r["code"]]], -r["score"], r["km"]))
+    else:
+        cost = {r["code"]: r["criteria"]["budget"].get("total_eur", math.inf) for r in results}
+        results.sort(key=lambda r: (cost[r["code"]], r["km"]))
     return results[:limit]
 
 

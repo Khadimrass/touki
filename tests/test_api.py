@@ -20,6 +20,21 @@ def test_recommend():
     assert data["sources"]["safety"]["url"].startswith("https://travel.state.gov")
 
 
+def test_recommend_includes_the_flight():
+    api._hits.clear()
+    data = client.post("/api/recommend", json=BODY).json()
+    b = data["results"][0]["criteria"]["budget"]
+    assert abs(b["total"] - b["flight"] - b["onsite"]) <= 60  # arrondis au passage en TRY
+    assert data["within_budget"] is True and data["flights"]["routes"] == 9 and data["flights"]["error"] == 0.25
+    poor = client.post("/api/recommend", json={**BODY, "budget": 500}).json()
+    assert poor["within_budget"] is False and poor["results"]
+
+
+def test_old_dakar_code_still_works(monkeypatch):
+    monkeypatch.setattr(api.store, "airport", lambda c: {"code": c} if c == "DSS" else {})
+    assert api._airport("DKR")["code"] == "DSS"
+
+
 def test_validation():
     assert client.post("/api/recommend", json={**BODY, "month": 13}).status_code == 422
     assert client.post("/api/recommend", json={**BODY, "interests": ["ski"]}).status_code == 422
