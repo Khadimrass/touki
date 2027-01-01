@@ -120,7 +120,12 @@ def _money(r: dict, s: Search, rates: dict) -> dict:
 def _flight_estimate() -> dict:
     """D'où vient le prix du vol utilisé pour le classement, et son erreur moyenne."""
     f = store.fares()
-    return {"collected_on": f.get("collected_on"), "routes": len(f["routes"]), "error": f["model"].get("error")}
+    return {
+        "collected_on": f.get("collected_on"),
+        "outbound": f.get("outbound"),
+        "routes": len(f["routes"]),
+        "error": f["model"].get("error"),
+    }
 
 
 def _sources() -> dict:
@@ -177,7 +182,7 @@ async def recommend(s: Search, request: Request):
     results = [_money(r, s, rates) for r in engine.rank(q, s.limit)]
     texts, origin = await explain.explain(results, s.month)
     for r in results:
-        r["why"] = texts[r["code"]]
+        r.update(texts[r["code"]])
     return {
         "origin": {**q.home_airport},
         "month": engine.months()[s.month - 1],
@@ -212,7 +217,7 @@ async def destination(code: str, s: Search):
         )
     _money(r, s, rates)
     texts, origin = await explain.explain([r], s.month)
-    r["why"] = texts[r["code"]]
+    r.update(texts[r["code"]])
     clim = engine.monthly(r["code"])
     return {
         **r,

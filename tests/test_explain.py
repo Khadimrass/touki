@@ -12,9 +12,27 @@ def result(code="GE"):
 def test_template_without_ai():
     texts, origin = asyncio.run(explain.explain([result()], 4))
     assert origin == "modele"
-    assert texts["GE"].startswith("E-visa en ligne pour ton passeport, à ")
-    assert "niveau 1 sur 4" in texts["GE"] and "  " not in texts["GE"]
-    assert "17 °C" in texts["GE"] and "avril" in texts["GE"]
+    assert texts["GE"]["why"].endswith(".") and "de la liste" not in texts["GE"]["why"]  # seule, elle ne se compare à rien
+    assert texts["GE"]["note"].startswith("L'autorisation d'entrée se demande avant de partir")
+
+
+def test_sentences_compare_the_results():
+    results = [result(c) for c in ("GE", "MA", "MG")]
+    texts, _ = asyncio.run(explain.explain(results, 4))
+    cheapest = min(results, key=lambda r: r["criteria"]["budget"]["total_eur"])["code"]
+    assert [c for c in texts if "le moins cher" in texts[c]["why"]] == [cheapest]
+    assert "sans visa" in texts["MA"]["why"]
+
+
+def test_over_budget_is_said_first():
+    poor = engine.evaluate("MA", engine.Query("SN", "TR", IST, 4, 7, 100))
+    assert explain.template(poor, 4)["note"].startswith("Le voyage dépasse ton budget")
+
+
+def test_invented_comparison_is_rejected():
+    f = explain.facts(result(), 4)
+    assert not explain.grounded("C'est le voyage le moins cher de la liste.", f)
+    assert explain.grounded("C'est le voyage le moins cher.", f | {"atouts": ["c'est le voyage le moins cher de la liste"]})
 
 
 def test_grounding_rejects_invented_numbers():
@@ -26,14 +44,17 @@ def test_grounding_rejects_invented_numbers():
 def test_gemini_answer_is_checked(monkeypatch):
     async def fake(prompt):
         assert "avril" in prompt
-        return {"GE": "Le visa se demande en ligne et avril y est doux, avec 17 °C.", "MA": "Il y fait 40 °C."}
+        return {
+            "GE": {"why": "Le visa se demande en ligne et avril y est doux.", "note": "Son prix n'est pas compté."},
+            "MA": {"why": "Il y fait 40 °C.", "note": "Il pleut souvent en avril."},
+        }
 
     monkeypatch.setenv("GEMINI_API_KEY", "x")
     monkeypatch.setattr(explain, "_ask_gemini", fake)
     explain._cache.clear()
     texts, origin = asyncio.run(explain.explain([result("GE"), result("MA")], 4))
-    assert texts["GE"].startswith("Le visa se demande")
-    assert texts["MA"] == explain.template(result("MA"), 4)  # 40 °C inventé : rejeté
+    assert texts["GE"]["why"].startswith("Le visa se demande")
+    assert texts["MA"] == explain.template(result("MA"), 4, [result("GE"), result("MA")])  # 40 °C inventé : rejeté
     assert origin == "mixte"
 
 
